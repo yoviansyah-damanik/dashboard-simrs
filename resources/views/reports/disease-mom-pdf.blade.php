@@ -422,23 +422,9 @@
     </table>
 
     <!-- TANDA TANGAN FORMAL -->
-    <table class="footer-sign">
-        <tr>
-            <td style="width: 70%;">
-                <div style="font-size: 6.5pt; color: #64748b;">
-                    * Catatan Surveilans: Kolom MoM % menunjukkan laju pertumbuhan kasus terhadap bulan komparasi acuan.<br>
-                    * Indikator [LONJAKAN] menandai sinyal kenaikan kasus klinis &ge; 35% dengan pertambahan minimal 15 pasien untuk kewaspadaan dini rumah sakit.
-                </div>
-            </td>
-            <td style="width: 30%; text-align: center;">
-                <div>Padangsidimpuan, {{ now()->translatedFormat('d F Y') }}</div>
-                <div style="font-weight: bold; margin-top: 2px;">Penanggung Jawab Rekam Medis & Surveilans</div>
-                <div style="height: 40px;"></div>
-                <div style="font-weight: bold; text-decoration: underline;">{{ $profile['nama_karumkit'] ?? '(..........................................)' }}</div>
-                <div style="font-size: 7pt; color: #64748b;">NRP / NIP. {{ $profile['nip_karumkit'] ?? '........................' }}</div>
-            </td>
-        </tr>
-    </table>
+    @include('reports.partials.signature', [
+        'notes' => '* Catatan Surveilans: Kolom MoM % menunjukkan laju pertumbuhan kasus terhadap bulan komparasi acuan.<br>* Indikator [LONJAKAN] menandai sinyal kenaikan kasus klinis &ge; 35% dengan pertambahan minimal 15 pasien untuk kewaspadaan dini rumah sakit.'
+    ])
 </body>
 </html>
 

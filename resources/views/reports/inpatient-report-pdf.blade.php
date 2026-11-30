@@ -293,5 +293,6 @@
             </table>
         </div>
     @endif
+    @include('reports.partials.signature')
 </body>
 </html>

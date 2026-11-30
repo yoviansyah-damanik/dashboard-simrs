@@ -196,6 +196,7 @@
             Dokumen memuat data identitas lengkap pasien untuk kepentingan audit dan verifikasi internal medis.
         @endif
     </div>
+    @include('reports.partials.signature')
 </body>
 </html>
 

@@ -232,23 +232,9 @@
         @endif
     </table>
 
-    <div class="footer-note">
-        * Sesuai ketentuan pelaporan SIMRS, data Rawat Jalan dipisahkan secara eksplisit antara Poliklinik (Poli) dan Gawat Darurat (IGD). Prosedur utama menunjukkan tindakan primer pasien.
-    </div>
-
     <!-- Tanda Tangan / Pengesahan Dokumen Resmi -->
-    <table style="width: 100%; margin-top: 30px; border-collapse: collapse; page-break-inside: avoid;">
-        <tr>
-            <td style="width: 60%;"></td>
-            <td style="width: 40%; text-align: center; font-size: 8pt;">
-                <div>{{ $profile->kota ?? 'Rumah Sakit' }}, {{ date('d F Y') }}</div>
-                <div style="font-weight: bold; margin-top: 4px;">Kepala Instalasi Rekam Medis</div>
-                <div style="margin-top: 55px; font-weight: bold; text-decoration: underline;">
-                    ( .................................................... )
-                </div>
-                <div style="font-size: 7pt; color: #64748b; margin-top: 2px;">NIP / NRK: .......................................</div>
-            </td>
-        </tr>
-    </table>
+    @include('reports.partials.signature', [
+        'notes' => '* Sesuai ketentuan pelaporan SIMRS, data Rawat Jalan dipisahkan secara eksplisit antara Poliklinik (Poli) dan Gawat Darurat (IGD). Prosedur utama menunjukkan tindakan primer pasien.'
+    ])
 </body>
 </html>

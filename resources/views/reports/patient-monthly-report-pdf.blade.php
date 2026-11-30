@@ -112,5 +112,6 @@
         </tbody>
     </table>
 
+    @include('reports.partials.signature')
 </body>
 </html>

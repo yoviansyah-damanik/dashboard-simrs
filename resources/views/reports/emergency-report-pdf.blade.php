@@ -172,5 +172,6 @@
         </table>
     @endif
 
+    @include('reports.partials.signature')
 </body>
 </html>

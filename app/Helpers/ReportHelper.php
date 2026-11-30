@@ -47,6 +47,7 @@ class ReportHelper
                 'telepon' => $kontak,
                 'email' => $email,
                 'logo' => $logoBase64,
+                'kabupaten' => $setting->kabupaten ?? config('app.hospital_city', 'Padangsidimpuan'),
             ];
         });
     }

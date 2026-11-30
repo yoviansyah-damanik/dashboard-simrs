@@ -636,18 +636,7 @@
     @endif
 
     {{-- TANDA TANGAN FORMAL --}}
-    <table class="footer-table">
-        <tr>
-            <td style="width: 60%;"></td>
-            <td style="width: 40%;">
-                <div>Padangsidimpuan, {{ now()->translatedFormat('d F Y') }}</div>
-                <div style="margin-top: 3px; font-weight: bold;">Mengetahui / Penanggung Jawab Evaluasi</div>
-                <div style="height: 45px;"></div>
-                <div style="font-weight: bold; text-decoration: underline;">{{ $printedBy }}</div>
-                <div style="font-size: 7.5px; color: #64748b;">Tim Pengendalian Mutu & SIMRS</div>
-            </td>
-        </tr>
-    </table>
+    @include('reports.partials.signature')
 </body>
 
 </html>

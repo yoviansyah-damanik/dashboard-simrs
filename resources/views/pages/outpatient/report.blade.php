@@ -1,5 +1,5 @@
 <x-content>
-    <x-breadcrumb title="Laporan Pasien Rawat Jalan" :items="[['title' => 'Rawat Jalan', 'href' => route('outpatient')], ['title' => 'Laporan Pasien']]" />
+    <x-breadcrumb title="Laporan Rawat Jalan" :items="[['title' => 'Rawat Jalan', 'href' => route('outpatient')], ['title' => 'Laporan Rawat Jalan']]" />
 
     <x-export-loading wire:target="exportCsv, exportPdf, exportExcel" />
 

@@ -408,23 +408,9 @@
     </table>
 
     <!-- TANDA TANGAN FORMAL -->
-    <table class="footer-sign">
-        <tr>
-            <td style="width: 70%;">
-                <div style="font-size: 6.5pt; color: #64748b;">
-                    * Data rawat jalan diekstrak secara otomatis dari SIMRS Khanza dengan status periksa valid (bukan 'Batal' dan bukan 'Belum').<br>
-                    * Pemisahan eksplisit antara Pelayanan Rawat Jalan Poliklinik (Poli) dan Pelayanan Kegawatdaruratan (IGD) sesuai Pedoman Standar Pelaporan Rumah Sakit.
-                </div>
-            </td>
-            <td style="width: 30%; text-align: center;">
-                <div>Padangsidimpuan, {{ now()->translatedFormat('d F Y') }}</div>
-                <div style="font-weight: bold; margin-top: 2px;">Penanggung Jawab Pelayanan Rawat Jalan</div>
-                <div style="height: 40px;"></div>
-                <div style="font-weight: bold; text-decoration: underline;">{{ $profil['nama_karumkit'] ?? '(..........................................)' }}</div>
-                <div style="font-size: 7pt; color: #64748b;">NRP / NIP. {{ $profil['nip_karumkit'] ?? '........................' }}</div>
-            </td>
-        </tr>
-    </table>
+    @include('reports.partials.signature', [
+        'notes' => '* Data rawat jalan diekstrak secara otomatis dari SIMRS Khanza dengan status periksa valid (bukan \'Batal\' dan bukan \'Belum\').<br>* Pemisahan eksplisit antara Pelayanan Rawat Jalan Poliklinik (Poli) dan Pelayanan Kegawatdaruratan (IGD) sesuai Pedoman Standar Pelaporan Rumah Sakit.'
+    ])
 </body>
 </html>
 

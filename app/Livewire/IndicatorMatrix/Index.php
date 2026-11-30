@@ -42,6 +42,7 @@ class Index extends Component
             'standard' => $this->standard,
             'chartData' => $this->prepareChartData($matrix),
             'standardsComparison' => $this->getStandardsComparison($matrix),
+            'barberJohnsonData' => $this->prepareBarberJohnsonData($matrix),
         ])->title('Matriks Indikator Tahunan');
     }
 
@@ -59,6 +60,9 @@ class Index extends Component
             'matrix' => $matrix,
             'profil' => $profil,
             'tahun' => $this->tahun,
+            'standard' => $this->standard,
+            'standardsComparison' => $this->getStandardsComparison($matrix),
+            'barberJohnsonData' => $this->prepareBarberJohnsonData($matrix),
             'printedAt' => now()->translatedFormat('d F Y H:i'),
             'printedBy' => auth()->user()->name ?? 'Petugas Rekam Medis SIMRS',
         ])->setPaper('a4', 'landscape');
@@ -379,5 +383,170 @@ class Index extends Component
         }
 
         return $comparison;
+    }
+
+    /**
+     * Menyiapkan data koordinat dan geometri untuk Diagram Barber-Johnson (Cartesian ALOS vs TOI).
+     */
+    protected function prepareBarberJohnsonData(array $matrix): array
+    {
+        $daysInYear = checkdate(2, 29, $this->tahun) ? 366 : 365;
+
+        // Garis acuan BOR (Y = [BOR / (100 - BOR)] * X)
+        $borRatios = [
+            ['label' => 'BOR 50%', 'value' => 50, 'ratio' => 1.0, 'color' => '#94a3b8', 'isBoundary' => false],
+            ['label' => 'BOR 70%', 'value' => 70, 'ratio' => 70 / 30, 'color' => '#cbd5e1', 'isBoundary' => false],
+            ['label' => 'BOR 75% (Batas Bawah Efisiensi)', 'value' => 75, 'ratio' => 3.0, 'color' => '#10b981', 'isBoundary' => true],
+            ['label' => 'BOR 85% (Batas Atas Efisiensi)', 'value' => 85, 'ratio' => 85 / 15, 'color' => '#059669', 'isBoundary' => true],
+            ['label' => 'BOR 90%', 'value' => 90, 'ratio' => 9.0, 'color' => '#f43f5e', 'isBoundary' => false],
+        ];
+
+        // Titik perpotongan sudut Daerah Efisiensi Barber-Johnson
+        // Batas: BOR 75% s/d 85%, TOI 1 s/d 3 hari, BTO >= 30 kali/tahun (ALOS + TOI <= daysInYear / 30)
+        $btoConstant = $daysInYear / 30; // ~12.167
+        // Perpotongan garis BOR 85% (Y = 85/15 * X) dan garis BTO 30 (Y + X = btoConstant)
+        $xPeak = round(0.15 * $btoConstant, 3); // ~1.825
+        $yPeak = round($btoConstant - $xPeak, 3); // ~10.342
+
+        $yBtoAtToi3 = max(0, round($btoConstant - 3.0, 3)); // ~9.167
+        $yBor75AtToi3 = round(3.0 * 3.0, 3); // 9.0
+
+        $efficiencyPolygon = [
+            ['x' => 1.0, 'y' => 3.0],                                // TOI = 1, BOR = 75%
+            ['x' => 1.0, 'y' => round((85 / 15) * 1.0, 3)],         // TOI = 1, BOR = 85% (~5.667)
+            ['x' => $xPeak, 'y' => $yPeak],                          // Perpotongan BOR 85% & BTO 30
+            ['x' => 3.0, 'y' => $yBtoAtToi3],                        // TOI = 3, BTO = 30
+            ['x' => 3.0, 'y' => $yBor75AtToi3],                      // TOI = 3, BOR = 75%
+        ];
+
+        // Titik capaian bulanan (1-12)
+        $points = [];
+        $efficientMonthCount = 0;
+        $activeMonthCount = 0;
+        $maxToi = 3.0;
+        $maxAlos = 12.0;
+
+        for ($m = 1; $m <= 12; $m++) {
+            $monthData = $matrix[$m] ?? [];
+            $toi = round((float) ($monthData['toi'] ?? 0), 2);
+            $alos = round((float) ($monthData['alos'] ?? 0), 2);
+            $bor = round((float) ($monthData['bor'] ?? 0), 2);
+            $bto = round((float) ($monthData['bto'] ?? 0), 2);
+            $monthName = SirsHelper::getMonthName($m);
+
+            $hasActivity = ($bor > 0 || $alos > 0 || $bto > 0);
+            if ($hasActivity) {
+                $activeMonthCount++;
+                if ($toi > $maxToi) $maxToi = $toi;
+                if ($alos > $maxAlos) $maxAlos = $alos;
+            }
+
+            // Evaluasi kepatuhan Barber-Johnson bulanan
+            $issues = [];
+            if ($hasActivity) {
+                if ($bor < 75) {
+                    $issues[] = 'BOR di bawah 75% (' . number_format($bor, 1) . '%)';
+                } elseif ($bor > 85) {
+                    $issues[] = 'BOR di atas 85% (' . number_format($bor, 1) . '%)';
+                }
+
+                if ($toi < 1) {
+                    $issues[] = 'TOI terlalu singkat < 1 hari (' . number_format($toi, 1) . ' hr)';
+                } elseif ($toi > 3) {
+                    $issues[] = 'TOI menganggur > 3 hari (' . number_format($toi, 1) . ' hr)';
+                }
+
+                if ($bto < 2.5) {
+                    $issues[] = 'BTO bulanan < 2.5 kali (' . number_format($bto, 1) . ' x)';
+                }
+
+                if ($alos < 3) {
+                    $issues[] = 'ALOS di bawah 3 hari (' . number_format($alos, 1) . ' hr)';
+                }
+            }
+
+            $isIdeal = $hasActivity && empty($issues);
+            if ($isIdeal) {
+                $efficientMonthCount++;
+            }
+
+            $points[] = [
+                'month' => $m,
+                'name' => $monthName,
+                'shortName' => substr($monthName, 0, 3),
+                'x' => $toi,
+                'y' => $alos,
+                'bor' => $bor,
+                'bto' => $bto,
+                'hasActivity' => $hasActivity,
+                'isIdeal' => $isIdeal,
+                'issues' => $issues,
+                'status' => $hasActivity ? ($isIdeal ? 'Efisien' : 'Perlu Evaluasi') : 'Belum Ada Data',
+            ];
+        }
+
+        // Titik capaian tahunan
+        $yearly = $matrix['tahun'] ?? [];
+        $yearToi = round((float) ($yearly['toi'] ?? 0), 2);
+        $yearAlos = round((float) ($yearly['alos'] ?? 0), 2);
+        $yearBor = round((float) ($yearly['bor'] ?? 0), 2);
+        $yearBto = round((float) ($yearly['bto'] ?? 0), 2);
+
+        if ($yearToi > $maxToi) $maxToi = $yearToi;
+        if ($yearAlos > $maxAlos) $maxAlos = $yearAlos;
+
+        $yearIssues = [];
+        if ($yearBor < 75) {
+            $yearIssues[] = 'BOR tahunan di bawah 75% (' . number_format($yearBor, 1) . '%)';
+        } elseif ($yearBor > 85) {
+            $yearIssues[] = 'BOR tahunan di atas 85% (' . number_format($yearBor, 1) . '%)';
+        }
+
+        if ($yearToi < 1) {
+            $yearIssues[] = 'TOI tahunan < 1 hari (' . number_format($yearToi, 1) . ' hr)';
+        } elseif ($yearToi > 3) {
+            $yearIssues[] = 'TOI tahunan > 3 hari (' . number_format($yearToi, 1) . ' hr)';
+        }
+
+        if ($yearBto < 30) {
+            $yearIssues[] = 'BTO tahunan < 30 kali (' . number_format($yearBto, 1) . ' x)';
+        }
+
+        if ($yearAlos < 3) {
+            $yearIssues[] = 'ALOS tahunan < 3 hari (' . number_format($yearAlos, 1) . ' hr)';
+        }
+
+        $yearlyIsIdeal = empty($yearIssues);
+
+        // Skala batas sumbu dinamis yang nyaman dilihat
+        $axisMaxX = max(6, ceil($maxToi + 1));
+        $axisMaxY = max(18, ceil($maxAlos + 2));
+
+        return [
+            'polygon' => $efficiencyPolygon,
+            'borRatios' => $borRatios,
+            'points' => $points,
+            'yearlyPoint' => [
+                'name' => 'Rekap Tahunan ' . $this->tahun,
+                'x' => $yearToi,
+                'y' => $yearAlos,
+                'bor' => $yearBor,
+                'bto' => $yearBto,
+                'isIdeal' => $yearlyIsIdeal,
+                'issues' => $yearIssues,
+                'status' => $yearlyIsIdeal ? 'Efisien' : 'Perlu Evaluasi',
+            ],
+            'axis' => [
+                'maxX' => $axisMaxX,
+                'maxY' => $axisMaxY,
+            ],
+            'summary' => [
+                'efficientMonths' => $efficientMonthCount,
+                'activeMonths' => $activeMonthCount,
+                'totalMonths' => 12,
+                'efficientPercentage' => $activeMonthCount > 0 ? round(($efficientMonthCount / $activeMonthCount) * 100, 1) : 0,
+                'yearlyIsIdeal' => $yearlyIsIdeal,
+            ],
+        ];
     }
 }

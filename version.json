@@ -1,5 +1,40 @@
 [
     {
+        "version": "2.6.0",
+        "date": "2026-11-30",
+        "title": "Minor Release: Diagram Barber-Johnson Interaktif & Matriks Indikator Efisiensi Tempat Tidur Rawat Inap",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Implementasi Diagram Barber-Johnson interaktif berbasis koordinat Cartesius (Sumbu X: TOI dalam hari, Sumbu Y: ALOS dalam hari) pada halaman Matriks Indikator Tahunan (/laporan-indikator).",
+            "Penyajian poligon Daerah Efisiensi Barber-Johnson presisi matematis (perpotongan batas BOR 75-85%, TOI 1-3 hari, ALOS ≥ 3 hari, dan BTO ≥ 30 kali/tahun) dengan arsiran visual hijau semi-transparan.",
+            "Plotting titik sebaran koordinat bulanan (Bulan 1 s.d. 12) dengan diferensiasi status kepatuhan (lingkaran hijau untuk efisien, amber untuk evaluasi) serta titik rekap tahunan menonjol (berlian emas).",
+            "Dukungan garis bantu sudut BOR (50%, 70%, 75%, 85%, dan 90%) serta garis ambang batas TOI (1 dan 3 hari) dengan tombol toggle interaktif.",
+            "Penyediaan switcher mode tampilan grafik: Mode 1 (Tren Waktu Bulanan Deret Waktu) dan Mode 2 (Diagram Barber-Johnson Cartesius).",
+            "Penyajian 4 kartu metrik KPI eksekutif Barber-Johnson: Status Efisiensi Tahunan, Capaian Bulan Efisien (jumlah dan %), Diagnosa Posisi Operasional (Under-utilization / Overcrowded / Seimbang), dan Batas Acuan Efisiensi.",
+            "Tabel rincian evaluasi dan diagnosa Barber-Johnson per bulan lengkap dengan penyebab spesifik di luar standar (misal: BOR rendah, TOI lama).",
+            "Pembaruan cetak PDF data resmi (DomPDF) landscape A4 yang memadukan matriks 6 indikator bulanan, status evaluasi Barber-Johnson, serta tanda tangan pengesahan resmi.",
+            "Standardisasi seluruh tanda tangan laporan resmi (27 berkas template PDF) menggunakan komponen terpusat yang ditandatangani oleh 'Koordinator Unit SIMRS'."
+        ]
+    },
+    {
+        "version": "2.5.1",
+        "date": "2026-11-30",
+        "title": "Patch Release: Penambahan Modul Laporan Penggunaan Kamar (Counter) Rawat Inap & Penyesuaian Penamaan Menu Laporan",
+        "badge": "Patch Release",
+        "type": "patch",
+        "changeLog": [
+            "Penyesuaian penamaan menu sidebar dan breadcrumb: 'Laporan Pasien' menjadi 'Laporan Rawat Inap' pada kelompok Rawat Inap, serta 'Laporan Pasien' menjadi 'Laporan Rawat Jalan' pada kelompok Rawat Jalan.",
+            "Penambahan tab laporan 'Penggunaan Kamar (Counter)' pada halaman Laporan Rawat Inap (/ranap/laporan) yang menyajikan rekapitulasi komprehensif seluruh kamar dan tempat tidur aktif rumah sakit.",
+            "Penyajian kartu metrik KPI eksekutif penggunaan kamar: Kapasitas Tempat Tidur Aktif, Frekuensi Pemakaian (Counter), Total Hari Perawatan (Bed-Days), Rata-rata ALOS Kamar, dan Okupansi Real-time (Terisi vs Kosong).",
+            "Penyajian ringkasan sebaran penggunaan kamar per kelas perawatan (VVIP, VIP, Kelas 1, 2, 3, HCU, ICU, Isolasi) lengkap dengan counter, lama rawat, dan okupansi.",
+            "Tabel rincian kamar interaktif dengan dukungan penyortiran multi-kolom (Counter Pemakaian, Kode Kamar, Bangsal, Kelas, dan Hari Rawat) serta pencarian fleksibel.",
+            "Implementasi modal dialog drill-down riwayat pasien kamar ber-modifier !mt-0 untuk melihat riwayat pasien (No. Rawat, No. RM, Nama Pasien, Penjamin, Status Kedinasan TNI/POLRI, Tgl Masuk/Keluar, Lama Hari, DPJP, dan Biaya Kamar).",
+            "Penyediaan cetak PDF data berbasis server DomPDF landscape A4 formal (inpatient-room-counter-pdf) lengkap dengan kop RS dan tanda tangan pengesahan.",
+            "Implementasi ekspor berkas Spreadsheet Microsoft Excel (.xlsx) multi-sheet untuk data kamar, sebaran kelas, dan sebaran bangsal."
+        ]
+    },
+    {
         "version": "2.5.0",
         "date": "2026-11-11",
         "title": "Minor Release: Modul MoM Growth Pasien Rawat Jalan Harian & Bulanan per Poliklinik dan Dokter DPJP",

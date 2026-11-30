@@ -329,5 +329,6 @@
     <div class="footer-note">
         * Dokumen ini digenerate secara otomatis oleh SIMRS Dashboard pada {{ now()->translatedFormat('d F Y, H:i:s') }} WIB.
     </div>
+    @include('reports.partials.signature')
 </body>
 </html>

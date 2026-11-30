@@ -656,4 +656,338 @@ class InpatientReportRepository implements InpatientReportInterface
             ];
         })->toArray();
     }
+
+    /**
+     * Mengambil laporan penggunaan kamar (counter) rawat inap.
+     *
+     * @param array $params Filter parameter [startDate, endDate, payType, statusPulang, ward, dinasFilter, search, sortBy, sortDir]
+     * @return array
+     */
+    public static function getRoomUsageCounter(array $params = []): array
+    {
+        $startDate = $params['startDate'] ?? date('Y-m-01');
+        $endDate = $params['endDate'] ?? date('Y-m-t');
+        $payType = $params['payType'] ?? 'semua';
+        $statusPulang = $params['statusPulang'] ?? 'semua';
+        $ward = $params['ward'] ?? 'semua';
+        $dinasFilter = $params['dinasFilter'] ?? 'semua';
+        $search = $params['search'] ?? null;
+        $sortBy = $params['sortBy'] ?? 'counter';
+        $sortDir = strtolower($params['sortDir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+
+        // Subquery kamar_inap yang difilter sesuai kriteria periode dan filter lainnya
+        $kiSub = DB::connection(self::CONNECTION)
+            ->table('kamar_inap as ki')
+            ->join('reg_periksa as rp', 'rp.no_rawat', '=', 'ki.no_rawat')
+            ->leftJoin('penjab as pj', 'pj.kd_pj', '=', 'rp.kd_pj')
+            ->leftJoin('pasien_tni as pt', 'rp.no_rkm_medis', '=', 'pt.no_rkm_medis')
+            ->leftJoin('pasien_polri as pp', 'rp.no_rkm_medis', '=', 'pp.no_rkm_medis')
+            ->where('rp.status_lanjut', 'Ranap')
+            ->whereBetween('ki.tgl_masuk', [$startDate, $endDate]);
+
+        if (!empty($payType) && $payType !== 'semua') {
+            if ($payType === 'BPJS') {
+                $kiSub->where('pj.png_jawab', 'like', '%BPJS%');
+            } elseif ($payType === 'UMUM') {
+                $kiSub->where('pj.png_jawab', 'like', '%UMUM%');
+            } else {
+                $kiSub->where('rp.kd_pj', $payType);
+            }
+        }
+
+        if (!empty($dinasFilter) && $dinasFilter !== 'semua') {
+            if ($dinasFilter === 'DINAS') {
+                $kiSub->where(function ($q) {
+                    $q->whereNotNull('pt.no_rkm_medis')->orWhereNotNull('pp.no_rkm_medis');
+                });
+            } elseif ($dinasFilter === 'TNI') {
+                $kiSub->whereNotNull('pt.no_rkm_medis');
+            } elseif ($dinasFilter === 'POLRI') {
+                $kiSub->whereNotNull('pp.no_rkm_medis');
+            } elseif ($dinasFilter === 'NON_DINAS') {
+                $kiSub->whereNull('pt.no_rkm_medis')->whereNull('pp.no_rkm_medis');
+            }
+        }
+
+        if ($statusPulang === 'sudah_pulang') {
+            $kiSub->where('ki.tgl_keluar', '<>', '0000-00-00')->whereNotNull('ki.tgl_keluar');
+        } elseif ($statusPulang === 'masih_dirawat') {
+            $kiSub->where(function ($q) {
+                $q->where('ki.tgl_keluar', '=', '0000-00-00')->orWhereNull('ki.tgl_keluar');
+            });
+        }
+
+        $kiSub->select([
+            'ki.kd_kamar',
+            'ki.no_rawat',
+            'ki.lama',
+            'ki.ttl_biaya',
+            'ki.stts_pulang',
+            'ki.tgl_keluar',
+        ]);
+
+        // Main query seluruh kamar aktif
+        $query = DB::connection(self::CONNECTION)
+            ->table('kamar as k')
+            ->join('bangsal as b', 'b.kd_bangsal', '=', 'k.kd_bangsal')
+            ->leftJoinSub($kiSub, 'ki', function ($join) {
+                $join->on('ki.kd_kamar', '=', 'k.kd_kamar');
+            })
+            ->where('k.kd_bangsal', '!=', 'TRANS')
+            ->where('k.statusdata', '1');
+
+        if (!empty($ward) && $ward !== 'semua') {
+            $query->where('k.kd_bangsal', $ward);
+        }
+
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('k.kd_kamar', 'like', "%{$search}%")
+                  ->orWhere('b.nm_bangsal', 'like', "%{$search}%")
+                  ->orWhere('k.kelas', 'like', "%{$search}%");
+            });
+        }
+
+        $rooms = $query->select([
+            'k.kd_kamar',
+            'k.kd_bangsal',
+            'b.nm_bangsal',
+            'k.kelas',
+            'k.trf_kamar',
+            'k.status as status_realtime',
+            DB::raw('COUNT(ki.no_rawat) as counter_pemakaian'),
+            DB::raw('COUNT(DISTINCT ki.no_rawat) as total_pasien_unik'),
+            DB::raw('COALESCE(SUM(ki.lama), 0) as total_hari_rawat'),
+            DB::raw("SUM(CASE WHEN ki.no_rawat IS NOT NULL AND (ki.stts_pulang = '-' OR ki.tgl_keluar = '0000-00-00' OR ki.tgl_keluar IS NULL) THEN 1 ELSE 0 END) as masih_dirawat"),
+            DB::raw("SUM(CASE WHEN ki.no_rawat IS NOT NULL AND (ki.stts_pulang != '-' AND ki.tgl_keluar != '0000-00-00' AND ki.tgl_keluar IS NOT NULL) THEN 1 ELSE 0 END) as sudah_pulang"),
+            DB::raw('COALESCE(SUM(ki.ttl_biaya), 0) as total_biaya'),
+        ])
+        ->groupBy('k.kd_kamar', 'k.kd_bangsal', 'b.nm_bangsal', 'k.kelas', 'k.trf_kamar', 'k.status')
+        ->get();
+
+        $totalKamarAktif = $rooms->count();
+        $totalCounter = (int) $rooms->sum('counter_pemakaian');
+        $totalHariRawat = (int) $rooms->sum('total_hari_rawat');
+        $totalPasienUnik = (int) $rooms->sum('total_pasien_unik');
+        $totalBiaya = (float) $rooms->sum('total_biaya');
+        $totalMasihDirawat = (int) $rooms->sum('masih_dirawat');
+        $totalSudahPulang = (int) $rooms->sum('sudah_pulang');
+        $realtimeTerisi = (int) $rooms->where('status_realtime', 'ISI')->count();
+        $realtimeKosong = (int) $rooms->where('status_realtime', 'KOSONG')->count();
+        $kamarTerpakai = (int) $rooms->where('counter_pemakaian', '>', 0)->count();
+
+        $alosKamar = $totalCounter > 0 ? round($totalHariRawat / $totalCounter, 1) : 0;
+
+        // Pemetaan data kamar dengan metrik tambahan
+        $roomList = $rooms->map(function ($r) use ($totalCounter) {
+            $counter = (int) $r->counter_pemakaian;
+            $hariRawat = (int) $r->total_hari_rawat;
+            $alos = $counter > 0 ? round($hariRawat / $counter, 1) : 0;
+            $share = $totalCounter > 0 ? round(($counter / $totalCounter) * 100, 1) : 0;
+
+            return [
+                'kd_kamar' => $r->kd_kamar,
+                'kd_bangsal' => $r->kd_bangsal,
+                'nm_bangsal' => $r->nm_bangsal,
+                'kelas' => $r->kelas,
+                'trf_kamar' => (float) $r->trf_kamar,
+                'status_realtime' => $r->status_realtime,
+                'counter_pemakaian' => $counter,
+                'total_pasien_unik' => (int) $r->total_pasien_unik,
+                'total_hari_rawat' => $hariRawat,
+                'alos' => $alos,
+                'masih_dirawat' => (int) $r->masih_dirawat,
+                'sudah_pulang' => (int) $r->sudah_pulang,
+                'total_biaya' => (float) $r->total_biaya,
+                'persentase_utilisasi' => $share,
+            ];
+        });
+
+        // Pengurutan
+        if ($sortBy === 'kamar') {
+            $roomList = $sortDir === 'asc' ? $roomList->sortBy('kd_kamar') : $roomList->sortByDesc('kd_kamar');
+        } elseif ($sortBy === 'bangsal') {
+            $roomList = $sortDir === 'asc' ? $roomList->sortBy('nm_bangsal') : $roomList->sortByDesc('nm_bangsal');
+        } elseif ($sortBy === 'hari_rawat') {
+            $roomList = $sortDir === 'asc' ? $roomList->sortBy('total_hari_rawat') : $roomList->sortByDesc('total_hari_rawat');
+        } elseif ($sortBy === 'kelas') {
+            $roomList = $sortDir === 'asc' ? $roomList->sortBy('kelas') : $roomList->sortByDesc('kelas');
+        } else { // default 'counter'
+            $roomList = $sortDir === 'asc'
+                ? $roomList->sortBy('counter_pemakaian')
+                : $roomList->sortByDesc('counter_pemakaian');
+        }
+
+        // Agregat Bangsal
+        $wards = $rooms->groupBy('kd_bangsal')->map(function ($items, $kd) use ($totalCounter) {
+            $first = $items->first();
+            $cnt = (int) $items->sum('counter_pemakaian');
+            $hr = (int) $items->sum('total_hari_rawat');
+            return [
+                'kd_bangsal' => $kd,
+                'nm_bangsal' => $first->nm_bangsal,
+                'total_kamar' => $items->count(),
+                'counter_pemakaian' => $cnt,
+                'total_pasien' => (int) $items->sum('total_pasien_unik'),
+                'total_hari_rawat' => $hr,
+                'alos' => $cnt > 0 ? round($hr / $cnt, 1) : 0,
+                'total_biaya' => (float) $items->sum('total_biaya'),
+                'terisi' => $items->where('status_realtime', 'ISI')->count(),
+                'kosong' => $items->where('status_realtime', 'KOSONG')->count(),
+                'persentase' => $totalCounter > 0 ? round(($cnt / $totalCounter) * 100, 1) : 0,
+            ];
+        })->values()->sortByDesc('counter_pemakaian')->values()->toArray();
+
+        // Agregat Kelas
+        $classes = $rooms->groupBy('kelas')->map(function ($items, $kelas) use ($totalCounter) {
+            $cnt = (int) $items->sum('counter_pemakaian');
+            $hr = (int) $items->sum('total_hari_rawat');
+            return [
+                'kelas' => $kelas,
+                'total_kamar' => $items->count(),
+                'counter_pemakaian' => $cnt,
+                'total_pasien' => (int) $items->sum('total_pasien_unik'),
+                'total_hari_rawat' => $hr,
+                'alos' => $cnt > 0 ? round($hr / $cnt, 1) : 0,
+                'total_biaya' => (float) $items->sum('total_biaya'),
+                'terisi' => $items->where('status_realtime', 'ISI')->count(),
+                'kosong' => $items->where('status_realtime', 'KOSONG')->count(),
+                'persentase' => $totalCounter > 0 ? round(($cnt / $totalCounter) * 100, 1) : 0,
+            ];
+        })->values()->sortByDesc('counter_pemakaian')->values()->toArray();
+
+        return [
+            'summary' => [
+                'total_kamar_aktif' => $totalKamarAktif,
+                'total_kamar_terpakai' => $kamarTerpakai,
+                'total_counter' => $totalCounter,
+                'total_pasien_unik' => $totalPasienUnik,
+                'total_hari_rawat' => $totalHariRawat,
+                'alos_kamar' => $alosKamar,
+                'masih_dirawat' => $totalMasihDirawat,
+                'sudah_pulang' => $totalSudahPulang,
+                'total_biaya' => $totalBiaya,
+                'realtime_terisi' => $realtimeTerisi,
+                'realtime_kosong' => $realtimeKosong,
+                'okupansi_persen' => $totalKamarAktif > 0 ? round(($realtimeTerisi / $totalKamarAktif) * 100, 1) : 0,
+            ],
+            'rooms' => $roomList->values()->toArray(),
+            'wards' => $wards,
+            'classes' => $classes,
+        ];
+    }
+
+    /**
+     * Mengambil detail pasien yang pernah menggunakan kamar tertentu.
+     *
+     * @param string $kdKamar Kode kamar (kd_kamar)
+     * @param string $startDate Tanggal awal masuk (Y-m-d)
+     * @param string $endDate Tanggal akhir masuk (Y-m-d)
+     * @param array $filters Filter tambahan [payType, dinasFilter, statusPulang]
+     * @return array
+     */
+    public static function getRoomPatientDetails(string $kdKamar, string $startDate, string $endDate, array $filters = []): array
+    {
+        $query = DB::connection(self::CONNECTION)
+            ->table('kamar_inap as ki')
+            ->join('reg_periksa as rp', 'rp.no_rawat', '=', 'ki.no_rawat')
+            ->join('pasien as p', 'p.no_rkm_medis', '=', 'rp.no_rkm_medis')
+            ->leftJoin('penjab as pj', 'pj.kd_pj', '=', 'rp.kd_pj')
+            ->leftJoin('pasien_tni as pt', 'rp.no_rkm_medis', '=', 'pt.no_rkm_medis')
+            ->leftJoin('pasien_polri as pp', 'rp.no_rkm_medis', '=', 'pp.no_rkm_medis')
+            ->leftJoin('dpjp_ranap as dr', 'dr.no_rawat', '=', 'rp.no_rawat')
+            ->leftJoin('dokter as d', 'd.kd_dokter', '=', 'dr.kd_dokter')
+            ->where('ki.kd_kamar', $kdKamar)
+            ->whereBetween('ki.tgl_masuk', [$startDate, $endDate]);
+
+        if (!empty($filters['payType']) && $filters['payType'] !== 'semua') {
+            if ($filters['payType'] === 'BPJS') {
+                $query->where('pj.png_jawab', 'like', '%BPJS%');
+            } elseif ($filters['payType'] === 'UMUM') {
+                $query->where('pj.png_jawab', 'like', '%UMUM%');
+            } else {
+                $query->where('rp.kd_pj', $filters['payType']);
+            }
+        }
+
+        if (!empty($filters['dinasFilter']) && $filters['dinasFilter'] !== 'semua') {
+            if ($filters['dinasFilter'] === 'DINAS') {
+                $query->where(function ($q) {
+                    $q->whereNotNull('pt.no_rkm_medis')->orWhereNotNull('pp.no_rkm_medis');
+                });
+            } elseif ($filters['dinasFilter'] === 'TNI') {
+                $query->whereNotNull('pt.no_rkm_medis');
+            } elseif ($filters['dinasFilter'] === 'POLRI') {
+                $query->whereNotNull('pp.no_rkm_medis');
+            } elseif ($filters['dinasFilter'] === 'NON_DINAS') {
+                $query->whereNull('pt.no_rkm_medis')->whereNull('pp.no_rkm_medis');
+            }
+        }
+
+        if (!empty($filters['statusPulang']) && $filters['statusPulang'] !== 'semua') {
+            if ($filters['statusPulang'] === 'sudah_pulang') {
+                $query->where('ki.tgl_keluar', '<>', '0000-00-00')->whereNotNull('ki.tgl_keluar');
+            } elseif ($filters['statusPulang'] === 'masih_dirawat') {
+                $query->where(function ($q) {
+                    $q->where('ki.tgl_keluar', '=', '0000-00-00')->orWhereNull('ki.tgl_keluar');
+                });
+            }
+        }
+
+        $rows = $query->select([
+            'rp.no_rawat',
+            'rp.no_rkm_medis',
+            'p.nm_pasien',
+            'p.jk',
+            'ki.tgl_masuk',
+            'ki.jam_masuk',
+            'ki.tgl_keluar',
+            'ki.jam_keluar',
+            'ki.lama',
+            'ki.stts_pulang',
+            'ki.ttl_biaya',
+            'pj.png_jawab',
+            DB::raw("CASE WHEN pt.no_rkm_medis IS NOT NULL THEN 'TNI' WHEN pp.no_rkm_medis IS NOT NULL THEN 'POLRI' ELSE 'UMUM / SIPIL' END as status_dinas"),
+            DB::raw("GROUP_CONCAT(DISTINCT d.nm_dokter SEPARATOR ', ') as dpjp"),
+        ])
+        ->groupBy([
+            'rp.no_rawat',
+            'rp.no_rkm_medis',
+            'p.nm_pasien',
+            'p.jk',
+            'ki.tgl_masuk',
+            'ki.jam_masuk',
+            'ki.tgl_keluar',
+            'ki.jam_keluar',
+            'ki.lama',
+            'ki.stts_pulang',
+            'ki.ttl_biaya',
+            'pj.png_jawab',
+            'pt.no_rkm_medis',
+            'pp.no_rkm_medis',
+        ])
+        ->orderByDesc('ki.tgl_masuk')
+        ->get();
+
+        return $rows->map(function ($p) {
+            $isMasih = ($p->tgl_keluar == '0000-00-00' || empty($p->tgl_keluar) || $p->stts_pulang === '-');
+            return [
+                'no_rawat' => $p->no_rawat,
+                'no_rkm_medis' => $p->no_rkm_medis,
+                'nm_pasien' => $p->nm_pasien,
+                'jk' => $p->jk,
+                'tgl_masuk' => $p->tgl_masuk,
+                'jam_masuk' => $p->jam_masuk,
+                'tgl_keluar' => $p->tgl_keluar,
+                'jam_keluar' => $p->jam_keluar,
+                'lama' => (int) $p->lama,
+                'stts_pulang' => $p->stts_pulang,
+                'is_masih_dirawat' => $isMasih,
+                'ttl_biaya' => (float) $p->ttl_biaya,
+                'png_jawab' => $p->png_jawab,
+                'status_dinas' => $p->status_dinas,
+                'dpjp' => $p->dpjp,
+            ];
+        })->toArray();
+    }
 }

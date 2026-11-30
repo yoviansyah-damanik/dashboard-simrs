@@ -50,6 +50,14 @@ class Report extends Component
 
     public $activeTab = 'daftar_pasien';
 
+    public $roomSortBy = 'counter';
+    public $roomSortDir = 'desc';
+    public $roomSearch = '';
+    public bool $showRoomDetailModal = false;
+    public ?string $selectedRoomCode = null;
+    public ?array $selectedRoomInfo = null;
+    public array $selectedRoomPatients = [];
+
     public bool $showCharts = true;
 
     public $selectedMonth;
@@ -63,6 +71,45 @@ class Report extends Component
     public function switchTab(string $tab): void
     {
         $this->activeTab = $tab;
+    }
+
+    public function sortByRoom(string $column): void
+    {
+        if ($this->roomSortBy === $column) {
+            $this->roomSortDir = $this->roomSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->roomSortBy = $column;
+            $this->roomSortDir = in_array($column, ['kamar', 'bangsal', 'kelas']) ? 'asc' : 'desc';
+        }
+    }
+
+    public function openRoomDetail(string $kdKamar): void
+    {
+        $this->selectedRoomCode = $kdKamar;
+        $counterData = $this->roomUsageCounter;
+        $room = collect($counterData['rooms'])->firstWhere('kd_kamar', $kdKamar);
+        $this->selectedRoomInfo = $room;
+
+        $this->selectedRoomPatients = InpatientReportRepository::getRoomPatientDetails(
+            kdKamar: $kdKamar,
+            startDate: $this->startDate,
+            endDate: $this->endDate,
+            filters: [
+                'payType' => $this->payType,
+                'dinasFilter' => $this->dinasFilter,
+                'statusPulang' => $this->statusPulang,
+            ]
+        );
+
+        $this->showRoomDetailModal = true;
+    }
+
+    public function closeRoomDetail(): void
+    {
+        $this->showRoomDetailModal = false;
+        $this->selectedRoomCode = null;
+        $this->selectedRoomInfo = null;
+        $this->selectedRoomPatients = [];
     }
 
     public function mount()
@@ -349,6 +396,22 @@ class Report extends Component
         );
     }
 
+    #[Computed]
+    public function roomUsageCounter(): array
+    {
+        return InpatientReportRepository::getRoomUsageCounter([
+            'startDate' => $this->startDate,
+            'endDate' => $this->endDate,
+            'payType' => $this->payType,
+            'statusPulang' => $this->statusPulang,
+            'ward' => $this->ward,
+            'dinasFilter' => $this->dinasFilter,
+            'search' => !empty($this->roomSearch) ? $this->roomSearch : $this->search,
+            'sortBy' => $this->roomSortBy,
+            'sortDir' => $this->roomSortDir,
+        ]);
+    }
+
     public function rendered()
     {
         if ($this->showCharts) {
@@ -540,6 +603,10 @@ class Report extends Component
      */
     public function exportPdf()
     {
+        if ($this->activeTab === 'penggunaan_kamar') {
+            return $this->exportRoomCounterPdf();
+        }
+
         set_time_limit(0);
 
         $patients = InpatientReportRepository::getPatients(
@@ -593,6 +660,10 @@ class Report extends Component
      */
     public function exportExcel()
     {
+        if ($this->activeTab === 'penggunaan_kamar') {
+            return $this->exportRoomCounterExcel();
+        }
+
         set_time_limit(0);
 
         $patients = InpatientReportRepository::getPatients(
@@ -802,6 +873,335 @@ class Report extends Component
         }
 
         $filename = $this->getExportFilename('xlsx');
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
+    }
+
+    /**
+     * Ekspor laporan penggunaan kamar (counter) ke PDF server-side DomPDF.
+     */
+    public function exportRoomCounterPdf()
+    {
+        set_time_limit(0);
+
+        $counterData = $this->roomUsageCounter;
+
+        $selectedPayTypeTitle = 'Semua Penjab';
+        if ($this->payType !== 'semua') {
+            $matched = collect($this->payTypes())->firstWhere('value', $this->payType);
+            if ($matched) {
+                $selectedPayTypeTitle = $matched['title'];
+            }
+        }
+
+        $selectedPatientTypeTitle = 'Semua Jenis Pasien';
+        if ($this->dinasFilter !== 'semua') {
+            $matchedPt = collect($this->patientTypes())->firstWhere('value', $this->dinasFilter);
+            if ($matchedPt) {
+                $selectedPatientTypeTitle = $matchedPt['title'];
+            }
+        }
+
+        $selectedWardTitle = 'Semua Bangsal';
+        if ($this->ward !== 'semua') {
+            $matchedWard = collect($this->wards())->firstWhere('value', $this->ward);
+            if ($matchedWard) {
+                $selectedWardTitle = $matchedWard['title'];
+            }
+        }
+
+        $pdf = Pdf::loadView('reports.inpatient-room-counter-pdf', [
+            'data' => $counterData,
+            'startDate' => $this->startDate,
+            'endDate' => $this->endDate,
+            'payTypeTitle' => $selectedPayTypeTitle,
+            'patientTypeTitle' => $selectedPatientTypeTitle,
+            'wardTitle' => $selectedWardTitle,
+        ])->setPaper('a4', 'landscape');
+
+        $startCarbon = Carbon::parse($this->startDate);
+        $endCarbon = Carbon::parse($this->endDate);
+        $bulanLaporan = $this->months()[(int) $startCarbon->format('n')] ?? $startCarbon->translatedFormat('F');
+        $tahunLaporan = $startCarbon->format('Y');
+        $timestamp = now()->format('Ymd_His');
+        $filename = "Laporan Penggunaan Kamar Rawat Inap {$bulanLaporan} {$tahunLaporan}_{$timestamp}.pdf";
+
+        return response()->streamDownload(function () use ($pdf) {
+            echo $pdf->stream();
+        }, $filename);
+    }
+
+    /**
+     * Ekspor laporan penggunaan kamar (counter) ke file Excel (.xlsx).
+     */
+    public function exportRoomCounterExcel()
+    {
+        set_time_limit(0);
+
+        $counterData = $this->roomUsageCounter;
+        $summary = $counterData['summary'];
+        $rooms = $counterData['rooms'];
+        $classes = $counterData['classes'];
+        $wards = $counterData['wards'];
+
+        $selectedPayTypeTitle = 'Semua Penjab';
+        if ($this->payType !== 'semua') {
+            $matched = collect($this->payTypes())->firstWhere('value', $this->payType);
+            if ($matched) {
+                $selectedPayTypeTitle = $matched['title'];
+            }
+        }
+
+        $selectedWardTitle = 'Semua Bangsal';
+        if ($this->ward !== 'semua') {
+            $matchedWard = collect($this->wards())->firstWhere('value', $this->ward);
+            if ($matchedWard) {
+                $selectedWardTitle = $matchedWard['title'];
+            }
+        }
+
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getProperties()
+            ->setCreator(config('app.name', 'Dashboard SIMRS'))
+            ->setTitle('Laporan Penggunaan Kamar Rawat Inap (Counter)');
+
+        // Sheet 1: Rekap Penggunaan Kamar
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Penggunaan Kamar');
+        $sheet->setShowGridLines(true);
+
+        $sheet->setCellValue('A1', config('app.hospital_name', 'RUMAH SAKIT'));
+        $sheet->mergeCells('A1:N1');
+        $sheet->getStyle('A1')->getFont()->setSize(14)->setBold(true);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->setCellValue('A2', 'LAPORAN PENGGUNAAN KAMAR RAWAT INAP (COUNTER)');
+        $sheet->mergeCells('A2:N2');
+        $sheet->getStyle('A2')->getFont()->setSize(11)->setBold(true)->getColor()->setRGB('475569');
+        $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->setCellValue('A4', 'Periode Tanggal Masuk: ' . Carbon::parse($this->startDate)->format('d/m/Y') . ' s/d ' . Carbon::parse($this->endDate)->format('d/m/Y') . ' | Bangsal: ' . $selectedWardTitle);
+        $sheet->mergeCells('A4:H4');
+        $sheet->getStyle('A4')->getFont()->setBold(true)->setSize(9.5);
+
+        $sheet->setCellValue('I4', 'Penjamin: ' . $selectedPayTypeTitle . ' | Dicetak: ' . now()->format('d/m/Y H:i:s'));
+        $sheet->mergeCells('I4:N4');
+        $sheet->getStyle('I4')->getFont()->setBold(true)->setSize(9.5);
+        $sheet->getStyle('I4')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+
+        $sheet->setCellValue('A5', 'Total Kamar: ' . $summary['total_kamar_aktif'] . ' TT | Total Pemakaian (Counter): ' . number_format($summary['total_counter'], 0, ',', '.') . 'x | Total Hari Rawat: ' . number_format($summary['total_hari_rawat'], 0, ',', '.') . ' hari | ALOS Kamar: ' . $summary['alos_kamar'] . ' hari | Real-time Terisi: ' . $summary['realtime_terisi'] . ' | Kosong: ' . $summary['realtime_kosong']);
+        $sheet->mergeCells('A5:N5');
+        $sheet->getStyle('A5')->getFont()->setSize(9)->setItalic(true);
+
+        $headers = [
+            'No', 'Kode Kamar', 'Bangsal / Ruangan', 'Kelas Perawatan', 'Tarif / Hari (Rp)',
+            'Status Realtime', 'Counter Pemakaian', 'Total Pasien Unik', 'Total Hari Rawat',
+            'ALOS (Hari)', 'Masih Dirawat', 'Sudah Pulang', 'Total Biaya Kamar (Rp)', 'Share Utilisasi (%)'
+        ];
+        $sheet->fromArray($headers, null, 'A7');
+        $sheet->getRowDimension(7)->setRowHeight(25);
+
+        $headerStyle = [
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 9.5],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '059669']],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+                'wrapText' => true
+            ],
+            'borders' => [
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '064E3B']]
+            ]
+        ];
+        $sheet->getStyle('A7:N7')->applyFromArray($headerStyle);
+
+        $row = 8;
+        foreach ($rooms as $idx => $r) {
+            $sheet->setCellValue('A' . $row, $idx + 1);
+            $sheet->setCellValueExplicit('B' . $row, $r['kd_kamar'], DataType::TYPE_STRING);
+            $sheet->setCellValue('C' . $row, $r['nm_bangsal']);
+            $sheet->setCellValue('D' . $row, $r['kelas']);
+            $sheet->setCellValue('E' . $row, $r['trf_kamar']);
+            $sheet->setCellValue('F' . $row, $r['status_realtime']);
+            $sheet->setCellValue('G' . $row, $r['counter_pemakaian']);
+            $sheet->setCellValue('H' . $row, $r['total_pasien_unik']);
+            $sheet->setCellValue('I' . $row, $r['total_hari_rawat']);
+            $sheet->setCellValue('J' . $row, $r['alos']);
+            $sheet->setCellValue('K' . $row, $r['masih_dirawat']);
+            $sheet->setCellValue('L' . $row, $r['sudah_pulang']);
+            $sheet->setCellValue('M' . $row, $r['total_biaya']);
+            $sheet->setCellValue('N' . $row, $r['persentase_utilisasi'] . '%');
+
+            $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('B' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('D' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet->getStyle('F' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('G' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle('H' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle('I' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle('J' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle('K' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle('L' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle('M' . $row)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet->getStyle('N' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+
+            // Highlight status realtime
+            if ($r['status_realtime'] === 'ISI') {
+                $sheet->getStyle('F' . $row)->applyFromArray([
+                    'font' => ['bold' => true, 'color' => ['rgb' => 'B45309']],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FEF3C7']]
+                ]);
+            } else {
+                $sheet->getStyle('F' . $row)->applyFromArray([
+                    'font' => ['bold' => true, 'color' => ['rgb' => '15803D']],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'DCFCE7']]
+                ]);
+            }
+
+            // Zebra striping
+            if ($idx % 2 === 1) {
+                $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F8FAFC');
+                $sheet->getStyle('G' . $row . ':N' . $row)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F8FAFC');
+            }
+
+            $row++;
+        }
+
+        if ($row > 8) {
+            $sheet->getStyle('A8:N' . ($row - 1))->applyFromArray([
+                'borders' => [
+                    'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]
+                ],
+                'alignment' => ['vertical' => Alignment::VERTICAL_CENTER]
+            ]);
+        }
+
+        // Baris Total
+        $sheet->setCellValue('A' . $row, 'TOTAL KESELURUHAN');
+        $sheet->mergeCells('A' . $row . ':F' . $row);
+        $sheet->getStyle('A' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->setCellValue('G' . $row, $summary['total_counter']);
+        $sheet->setCellValue('H' . $row, $summary['total_pasien_unik']);
+        $sheet->setCellValue('I' . $row, $summary['total_hari_rawat']);
+        $sheet->setCellValue('J' . $row, $summary['alos_kamar']);
+        $sheet->setCellValue('K' . $row, $summary['masih_dirawat']);
+        $sheet->setCellValue('L' . $row, $summary['sudah_pulang']);
+        $sheet->setCellValue('M' . $row, $summary['total_biaya']);
+        $sheet->setCellValue('N' . $row, '100%');
+
+        $sheet->getStyle('A' . $row . ':N' . $row)->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E2E8F0']],
+            'borders' => [
+                'top' => ['borderStyle' => Border::BORDER_DOUBLE, 'color' => ['rgb' => '0F172A']],
+                'bottom' => ['borderStyle' => Border::BORDER_DOUBLE, 'color' => ['rgb' => '0F172A']],
+            ]
+        ]);
+        $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->getStyle('M' . $row)->getNumberFormat()->setFormatCode('#,##0');
+
+        foreach (range('A', 'N') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Sheet 2: Sebaran per Kelas
+        $sheetKelas = $spreadsheet->createSheet();
+        $sheetKelas->setTitle('Sebaran Kelas');
+        $sheetKelas->setShowGridLines(true);
+
+        $sheetKelas->setCellValue('A1', 'REKAPITULASI PENGGUNAAN KAMAR PER KELAS PERAWATAN');
+        $sheetKelas->mergeCells('A1:K1');
+        $sheetKelas->getStyle('A1')->getFont()->setSize(12)->setBold(true);
+
+        $sheetKelas->setCellValue('A2', 'Periode: ' . Carbon::parse($this->startDate)->format('d/m/Y') . ' s/d ' . Carbon::parse($this->endDate)->format('d/m/Y'));
+        $sheetKelas->mergeCells('A2:K2');
+        $sheetKelas->getStyle('A2')->getFont()->setSize(9.5)->setItalic(true);
+
+        $headersKelas = ['No', 'Kelas Perawatan', 'Total Kamar (TT)', 'Counter Pemakaian', 'Total Pasien', 'Total Hari Rawat', 'ALOS (Hari)', 'Terisi Saat Ini', 'Kosong Saat Ini', 'Total Biaya (Rp)', 'Proporsi (%)'];
+        $sheetKelas->fromArray($headersKelas, null, 'A4');
+        $sheetKelas->getStyle('A4:K4')->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $sheetKelas->getStyle('A4:K4')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('0284C7');
+
+        $kRow = 5;
+        foreach ($classes as $kIdx => $cls) {
+            $sheetKelas->fromArray([
+                $kIdx + 1,
+                $cls['kelas'],
+                $cls['total_kamar'],
+                $cls['counter_pemakaian'],
+                $cls['total_pasien'],
+                $cls['total_hari_rawat'],
+                $cls['alos'],
+                $cls['terisi'],
+                $cls['kosong'],
+                $cls['total_biaya'],
+                $cls['persentase'] . '%',
+            ], null, "A{$kRow}");
+            $sheetKelas->getStyle("J{$kRow}")->getNumberFormat()->setFormatCode('#,##0');
+            $kRow++;
+        }
+
+        foreach (range('A', 'K') as $col) {
+            $sheetKelas->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Sheet 3: Sebaran per Bangsal
+        $sheetBangsal = $spreadsheet->createSheet();
+        $sheetBangsal->setTitle('Sebaran Bangsal');
+        $sheetBangsal->setShowGridLines(true);
+
+        $sheetBangsal->setCellValue('A1', 'REKAPITULASI PENGGUNAAN KAMAR PER BANGSAL / RUANGAN');
+        $sheetBangsal->mergeCells('A1:L1');
+        $sheetBangsal->getStyle('A1')->getFont()->setSize(12)->setBold(true);
+
+        $sheetBangsal->setCellValue('A2', 'Periode: ' . Carbon::parse($this->startDate)->format('d/m/Y') . ' s/d ' . Carbon::parse($this->endDate)->format('d/m/Y'));
+        $sheetBangsal->mergeCells('A2:L2');
+        $sheetBangsal->getStyle('A2')->getFont()->setSize(9.5)->setItalic(true);
+
+        $headersBangsal = ['No', 'Kode Bangsal', 'Nama Bangsal / Ruangan', 'Total Kamar (TT)', 'Counter Pemakaian', 'Total Pasien', 'Total Hari Rawat', 'ALOS (Hari)', 'Terisi', 'Kosong', 'Total Biaya (Rp)', 'Proporsi (%)'];
+        $sheetBangsal->fromArray($headersBangsal, null, 'A4');
+        $sheetBangsal->getStyle('A4:L4')->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $sheetBangsal->getStyle('A4:L4')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('7C3AED');
+
+        $bRow = 5;
+        foreach ($wards as $bIdx => $wd) {
+            $sheetBangsal->fromArray([
+                $bIdx + 1,
+                $wd['kd_bangsal'],
+                $wd['nm_bangsal'],
+                $wd['total_kamar'],
+                $wd['counter_pemakaian'],
+                $wd['total_pasien'],
+                $wd['total_hari_rawat'],
+                $wd['alos'],
+                $wd['terisi'],
+                $wd['kosong'],
+                $wd['total_biaya'],
+                $wd['persentase'] . '%',
+            ], null, "A{$bRow}");
+            $sheetBangsal->getStyle("K{$bRow}")->getNumberFormat()->setFormatCode('#,##0');
+            $bRow++;
+        }
+
+        foreach (range('A', 'L') as $col) {
+            $sheetBangsal->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $startCarbon = Carbon::parse($this->startDate);
+        $endCarbon = Carbon::parse($this->endDate);
+        $bulanLaporan = $this->months()[(int) $startCarbon->format('n')] ?? $startCarbon->translatedFormat('F');
+        $tahunLaporan = $startCarbon->format('Y');
+        $timestamp = now()->format('Ymd_His');
+        $filename = "Laporan Penggunaan Kamar Rawat Inap {$bulanLaporan} {$tahunLaporan}_{$timestamp}.xlsx";
 
         return response()->streamDownload(function () use ($spreadsheet) {
             $writer = new Xlsx($spreadsheet);

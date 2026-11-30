@@ -113,7 +113,7 @@ class Sidebar extends Component
                                     'isShown' => auth()->user()->hasPermissionTo('inpatient recap')
                                 ],
                                 [
-                                    'title' => 'Laporan Pasien',
+                                    'title' => 'Laporan Rawat Inap',
                                     'href' => route('inpatient.report'),
                                     'isActive' => request()->routeIs('inpatient.report'),
                                     'isShown' => auth()->user()->hasPermissionTo('inpatient report')
@@ -137,7 +137,7 @@ class Sidebar extends Component
                                     'isShown' => auth()->user()->hasPermissionTo('outpatient recap')
                                 ],
                                 [
-                                    'title' => 'Laporan Pasien',
+                                    'title' => 'Laporan Rawat Jalan',
                                     'href' => route('outpatient.report'),
                                     'isActive' => request()->routeIs('outpatient.report'),
                                     'isShown' => auth()->user()->hasPermissionTo('outpatient report')

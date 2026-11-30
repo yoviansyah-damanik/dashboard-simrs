@@ -183,5 +183,6 @@
         </table>
     @endforeach
 
+    @include('reports.partials.signature')
 </body>
 </html>

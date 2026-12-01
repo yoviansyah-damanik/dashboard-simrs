@@ -1,51 +1,172 @@
 <x-content>
-    <x-breadcrumb title="Rawat Inap" :items="[['title' => 'Rawat Inap']]" />
+    <x-breadcrumb title="Data Rawat Inap" :items="[['title' => 'Rawat Inap']]" />
 
     <x-export-loading wire:target="exportCsv, exportPdf" />
 
-    <div class="flex flex-col gap-3 lg:flex-row">
-        <x-form.input type="search" block class="flex-1" wire:model.live.debounce.750ms="search"
-            placeholder="Cari berdasarkan Nomor RM atau Nama Pasien" />
-        <div class="flex flex-1 gap-3">
-            <x-form.select block :items="$inpatientStatuses" wire:model.live='inpatientStatus' />
-            <x-form.input :loading="in_array($inpatientStatus, ['masih_perawatan'])" block type="date" wire:model.live='startDate' :max="date('Y-m-d')" />
-            <x-form.input :loading="in_array($inpatientStatus, ['masih_perawatan'])" block type="date" wire:model.live='endDate' :max="date('Y-m-d')" />
-        </div>
-        <div class="flex gap-2">
-            <x-button color="primary" icon="i-ph-file-csv" wire:click="exportCsv">
-                CSV
-            </x-button>
-            <x-button color="red" icon="i-ph-file-pdf" wire:click="exportPdf">
+    @php
+        $totalResults = $patients->total();
+        $activeCount = $this->activeFilterCount;
+        $isActiveStay = $inpatientStatus === 'masih_perawatan';
+    @endphp
 
-                PDF
-            </x-button>
+    <div class="space-y-5">
+        {{-- 1. Executive Header & Export Actions --}}
+        <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                        <span class="icon-[solar--bed-bold-duotone] text-2xl"></span>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-base sm:text-lg font-black text-slate-800 dark:text-white tracking-tight">
+                                Data Pasien Rawat Inap
+                            </h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                {{ number_format($totalResults, 0, ',', '.') }} pasien
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            @if ($isActiveStay)
+                                Menampilkan pasien yang sedang dalam masa perawatan aktif di ruang rawat inap
+                            @else
+                                Riwayat rawat inap periode {{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }} &ndash; {{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}
+                            @endif
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" wire:click="exportCsv" wire:loading.attr="disabled"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all cursor-pointer disabled:opacity-60">
+                        <span class="icon-[solar--file-text-bold-duotone] text-base"></span>
+                        <span wire:loading.remove wire:target="exportCsv">Ekspor CSV</span>
+                        <span wire:loading wire:target="exportCsv">Menyiapkan...</span>
+                    </button>
+
+                    <button type="button" wire:click="exportPdf" wire:loading.attr="disabled"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all cursor-pointer disabled:opacity-60">
+                        <span class="icon-[solar--printer-minimalistic-bold-duotone] text-base"></span>
+                        <span wire:loading.remove wire:target="exportPdf">Cetak PDF Data</span>
+                        <span wire:loading wire:target="exportPdf">Menyiapkan PDF...</span>
+                    </button>
+                </div>
+            </div>
         </div>
+
+        {{-- 2. Smart Search, Status Ranap, Date Range & Collapsible Filters --}}
+        <div class="p-4 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3.5">
+            <div class="flex flex-col xl:flex-row items-stretch xl:items-center gap-3">
+                {{-- Search --}}
+                <div class="relative flex-1">
+                    <input type="text" wire:model.live.debounce.500ms="search"
+                        placeholder="Cari No. Rawat, No. Rekam Medis, atau Nama Pasien..."
+                        class="w-full pl-10 pr-9 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all">
+                    <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                        <span class="icon-[solar--magnifer-bold-duotone] text-lg"></span>
+                    </div>
+                    @if ($search !== '')
+                        <button type="button" wire:click="$set('search', '')"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 transition cursor-pointer">
+                            <span class="icon-[solar--close-circle-bold] text-lg"></span>
+                        </button>
+                    @endif
+                </div>
+
+                {{-- Status Ranap, Date Range & Controls --}}
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <select wire:model.live="inpatientStatus"
+                        class="px-3 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 focus:border-emerald-500 outline-none cursor-pointer">
+                        @foreach ($inpatientStatuses as $st)
+                            <option value="{{ $st['value'] }}" class="dark:bg-slate-900">{{ $st['text'] ?? $st['label'] ?? $st['value'] }}</option>
+                        @endforeach
+                    </select>
+
+                    @if (!$isActiveStay)
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+                            <span class="icon-[solar--calendar-bold-duotone] text-emerald-600 dark:text-emerald-400 text-base"></span>
+                            <input type="date" wire:model.live="startDate" max="{{ date('Y-m-d') }}"
+                                class="bg-transparent border-none text-xs font-semibold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer" />
+                            <span class="text-slate-400 font-bold px-1">&rarr;</span>
+                            <input type="date" wire:model.live="endDate" max="{{ date('Y-m-d') }}"
+                                class="bg-transparent border-none text-xs font-semibold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer" />
+                        </div>
+                    @endif
+
+                    <button type="button" wire:click="$toggle('showFilters')"
+                        class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer {{ $showFilters || $activeCount > 0 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30' : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
+                        <span class="icon-[solar--filter-bold-duotone] text-base"></span>
+                        <span>Filter Lanjutan</span>
+                        @if ($activeCount > 0)
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white">
+                                {{ $activeCount }}
+                            </span>
+                        @endif
+                    </button>
+
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+                        <span class="text-[11px] font-semibold text-slate-400">Baris:</span>
+                        <select wire:model.live="limit"
+                            class="bg-transparent border-none text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-0 py-1 pr-6 pl-1 cursor-pointer outline-none">
+                            @foreach ($limits as $lim)
+                                <option value="{{ $lim }}" class="dark:bg-slate-900">{{ $lim }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    @if ($activeCount > 0 || $search !== '')
+                        <button type="button" wire:click="resetFilters"
+                            class="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 transition cursor-pointer">
+                            <span class="icon-[solar--restart-bold-duotone] text-sm"></span>
+                            <span>Reset</span>
+                        </button>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Collapsible Filter Grid --}}
+            @if ($showFilters)
+                <div class="pt-3.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <x-form.select label="Bangsal" block :items="$wards" wire:model.live="ward" />
+                    <x-form.select label="Kamar" block :items="$rooms" wire:model.live="room" />
+                    <x-form.select label="Dokter DPJP" block :items="$doctors" wire:model.live="doctor" />
+                    <x-form.select label="Penjamin / Jenis Bayar" block :items="$payTypes" wire:model.live="payType" />
+                    <x-form.select label="Status Pelayanan" block :items="$statusGroup" wire:model.live="status" />
+                    <x-form.select label="Jenis Kelamin" block :items="$genders" wire:model.live="gender" />
+                    <x-form.select label="Kategori Umur" block :items="$ageCategories" wire:model.live="ageCategory" />
+                    <x-form.select label="Jenis Pasien" block :items="$types" wire:model.live="type" />
+                    <x-form.select label="Pasien Dinas TNI" block :items="$tniGroups" wire:model.live="tniGroup" />
+                </div>
+            @endif
+        </div>
+
+        {{-- 3. Daftar Kartu Pasien Rawat Inap --}}
+        @if ($patients->count() > 0)
+            <div class="space-y-3.5">
+                @foreach ($patients as $patient)
+                    <x-inpatient-item :$patient />
+                @endforeach
+            </div>
+        @else
+            <div class="p-12 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
+                <span class="icon-[solar--bed-bold-duotone] text-5xl text-slate-300 dark:text-slate-600 mb-2"></span>
+                <p class="text-sm font-bold text-slate-600 dark:text-slate-300">Tidak ada data pasien rawat inap</p>
+                <p class="text-xs text-slate-400 mt-1">Coba ubah status perawatan, rentang tanggal, atau filter bangsal.</p>
+            </div>
+        @endif
+
+        {{-- 4. Pagination Footer --}}
+        @if ($patients->hasPages() || $totalResults > 0)
+            <div class="px-5 py-3.5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-slate-500 dark:text-slate-400">
+                    Menampilkan <strong class="text-slate-700 dark:text-slate-200 tabular-nums">{{ number_format($patients->firstItem() ?? 0, 0, ',', '.') }}</strong>
+                    &ndash; <strong class="text-slate-700 dark:text-slate-200 tabular-nums">{{ number_format($patients->lastItem() ?? 0, 0, ',', '.') }}</strong>
+                    dari <strong class="text-slate-700 dark:text-slate-200 tabular-nums">{{ number_format($totalResults, 0, ',', '.') }}</strong> pasien
+                </div>
+                <div>
+                    {{ $patients->links(data: ['scrollTo' => false]) }}
+                </div>
+            </div>
+        @endif
     </div>
-
-    <div class="grid grid-flow-col grid-rows-5 gap-3 sm:grid-rows-3 lg:grid-rows-2">
-        <x-form.select label="Perpage" block :items="$limits" wire:model.live='limit' />
-        <x-form.select label="Status Pelayanan" block :items="$statusGroup" wire:model.live='status' />
-        <x-form.select label="Jenis Kelamin" block :items="$genders" wire:model.live='gender' />
-        <x-form.select label="Kategori Umur" block :items="$ageCategories" wire:model.live='ageCategory' />
-        <x-form.select label="Jenis Pasien" block :items="$types" wire:model.live='type' />
-        <x-form.select label="Pasien Dinas TNI" block :items="$tniGroups" wire:model.live='tniGroup' />
-        <x-form.select label="Jenis Bayar" block :items="$payTypes" wire:model.live='payType' />
-        <x-form.select label="DPJP" block :items="$doctors" wire:model.live='doctor' />
-        <x-form.select label="Bangsal" block :items="$wards" wire:model.live='ward' />
-        <x-form.select label="Kamar" block :items="$rooms" wire:model.live='room' />
-    </div>
-
-    @if ($patients->count() > 0)
-        <div class="space-y-4">
-            @foreach ($patients as $patient)
-                <x-inpatient-item :$patient />
-            @endforeach
-        </div>
-    @else
-        <x-no-data />
-    @endif
-
-    <x-pagination>
-        {{ $patients->links() }}
-    </x-pagination>
 </x-content>

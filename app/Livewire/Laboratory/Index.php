@@ -74,4 +74,32 @@ class Index extends Component
 
         return view('pages.laboratory.index', compact('records'));
     }
+
+    public function updated(): void
+    {
+        $this->resetPage();
+    }
+
+    public function setQuickDate(string $preset): void
+    {
+        match ($preset) {
+            'today' => [$this->startDate = Carbon::today()->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            '7_days' => [$this->startDate = Carbon::today()->subDays(6)->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            '30_days' => [$this->startDate = Carbon::today()->subDays(29)->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            'this_month' => [$this->startDate = Carbon::now()->startOfMonth()->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            default => null,
+        };
+        $this->resetPage();
+    }
+
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->startDate = Carbon::now()->format('Y-m-d');
+        $this->endDate = Carbon::now()->format('Y-m-d');
+        $this->status = $this->statuses[0]['value'];
+        $this->kategori = $this->kategoriList[0]['value'];
+        $this->gender = $this->genders[0]['value'];
+        $this->resetPage();
+    }
 }

@@ -50,6 +50,7 @@ class Index extends Component
     public string $polriGroup;
     public string $polriUnit;
     public string $mobileJknStatus;
+    public bool $showFilters = false;
 
     public function mount()
     {
@@ -128,6 +129,60 @@ class Index extends Component
 
     public function updated($attribute)
     {
+        if ($attribute !== 'showFilters') {
+            $this->resetPage();
+        }
+    }
+
+    public function setQuickDate(string $preset): void
+    {
+        match ($preset) {
+            'today' => [$this->startDate = Carbon::today()->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            '7_days' => [$this->startDate = Carbon::today()->subDays(6)->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            '30_days' => [$this->startDate = Carbon::today()->subDays(29)->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            'this_month' => [$this->startDate = Carbon::now()->startOfMonth()->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            default => null,
+        };
         $this->resetPage();
+    }
+
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->startDate = Carbon::now()->addDays(-30)->format('Y-m-d');
+        $this->endDate = Carbon::now()->format('Y-m-d');
+        $this->ageCategory = $this->ageCategories[0]['value'];
+        $this->gender = $this->genders[0]['value'];
+        $this->serviceStatus = $this->serviceStatuses[0]['value'];
+        $this->status = $this->statuses[0]['value'];
+        $this->advanceStatus = $this->advanceStatusGroup[0]['value'];
+        $this->polyclinic = $this->polyclinics[0]['value'];
+        $this->type = $this->types[0]['value'];
+        $this->payType = $this->payTypes[0]['value'];
+        $this->doctor = $this->doctors[0]['value'];
+        $this->tniGroup = $this->tniGroups[0]['value'];
+        $this->tniUnit = $this->tniUnits[0]['value'];
+        $this->polriGroup = $this->polriGroups[0]['value'];
+        $this->polriUnit = $this->polriUnits[0]['value'];
+        $this->mobileJknStatus = $this->mobileJknStatuses[0]['value'];
+        $this->resetPage();
+    }
+
+    public function getActiveFilterCountProperty(): int
+    {
+        $checks = [
+            [$this->status, $this->statuses[0]['value'] ?? 'semua'],
+            [$this->serviceStatus, $this->serviceStatuses[0]['value'] ?? 'semua'],
+            [$this->advanceStatus, $this->advanceStatusGroup[0]['value'] ?? 'semua'],
+            [$this->gender, $this->genders[0]['value'] ?? 'semua'],
+            [$this->ageCategory, $this->ageCategories[0]['value'] ?? 'semua'],
+            [$this->type, $this->types[0]['value'] ?? 'semua'],
+            [$this->payType, $this->payTypes[0]['value'] ?? 'semua'],
+            [$this->polyclinic, $this->polyclinics[0]['value'] ?? 'semua'],
+            [$this->doctor, $this->doctors[0]['value'] ?? 'semua'],
+            [$this->mobileJknStatus, $this->mobileJknStatuses[0]['value'] ?? 'semua'],
+        ];
+
+        return collect($checks)->filter(fn($c) => $c[0] && $c[0] !== $c[1])->count();
     }
 }

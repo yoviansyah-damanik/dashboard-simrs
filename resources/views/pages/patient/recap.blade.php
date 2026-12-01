@@ -1,68 +1,81 @@
 <x-content>
-    <x-breadcrumb title="Data Pasien" :items="[['title' => 'Data Pasien'], ['title' => 'Rekap']]" />
+    <x-breadcrumb title="Rekap & Demografi Pasien" :items="[['title' => 'Data Pasien', 'url' => '/pasien'], ['title' => 'Rekap & Demografi']]" />
 
-    <div class="space-y-6">
-        <!-- Header -->
-        <div class="flex flex-col gap-6">
-            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                    <p class="text-sm text-gray-500 font-bold uppercase tracking-widest">Infografis dan demografis
-                        pasien secara menyeluruh.</p>
-                </div>
-            </div>
+    @php
+        $summary = $this->summary;
+        $demo = $this->demographics;
+        $totalPasien = (int) ($summary['total'] ?? 0);
+        $laki = (int) ($summary['gender']['laki'] ?? 0);
+        $perempuan = (int) ($summary['gender']['perempuan'] ?? 0);
+        $pctLaki = $totalPasien > 0 ? round(($laki / $totalPasien) * 100, 1) : 0;
+        $pctPerempuan = $totalPasien > 0 ? round(($perempuan / $totalPasien) * 100, 1) : 0;
+    @endphp
 
-            <!-- Sub-Header for Controls -->
-            <div
-                class="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-stroke dark:border-strokedark">
-                <div class="flex items-center gap-4">
-                    <div
-                        class="flex p-1 bg-gray-100 dark:bg-meta-4 rounded-xl border border-stroke dark:border-strokedark">
-                        <button wire:click="$set('mainView', 'chart')"
-                            class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-black uppercase tracking-widest transition-all {{ $mainView === 'chart' ? 'bg-white dark:bg-boxdark shadow-sm text-primary' : 'text-gray-500' }}">
-                            <span class="icon-[solar--chart-bold-duotone] text-lg"></span>
-                            Grafik
-                        </button>
-                        <button wire:click="$set('mainView', 'figures')"
-                            class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-black uppercase tracking-widest transition-all {{ $mainView === 'figures' ? 'bg-white dark:bg-boxdark shadow-sm text-primary' : 'text-gray-500' }}">
-                            <span class="icon-[solar--document-text-bold-duotone] text-lg"></span>
-                            Dalam Angka
-                        </button>
+    <div class="space-y-5">
+        {{-- 1. Executive Header & Control Toolbar --}}
+        <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                        <span class="icon-[solar--pie-chart-2-bold-duotone] text-2xl"></span>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black text-slate-800 dark:text-white tracking-tight">
+                            Rekapitulasi &amp; Demografi Pasien
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Analisis komprehensif profil pasien berdasarkan usia, gender, kedinasan, penjamin, pendidikan, dan sebaran wilayah
+                        </p>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3">
+                {{-- Switcher & Filter Periode --}}
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl shrink-0">
+                        <button type="button" wire:click="$set('mainView', 'chart')"
+                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer {{ $mainView === 'chart' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
+                            <span class="icon-[solar--chart-bold-duotone] text-base"></span>
+                            <span>Grafik</span>
+                        </button>
+                        <button type="button" wire:click="$set('mainView', 'figures')"
+                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer {{ $mainView === 'figures' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
+                            <span class="icon-[solar--document-text-bold-duotone] text-base"></span>
+                            <span>Dalam Angka</span>
+                        </button>
+                    </div>
+
                     <div class="relative">
                         <select wire:model.live="period"
-                            class="appearance-none pl-10 pr-12 py-2.5 bg-white border border-stroke rounded-xl dark:bg-boxdark dark:border-strokedark text-sm font-bold focus:border-primary focus:ring-0 cursor-pointer outline-none transition-all shadow-sm">
+                            class="appearance-none pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer outline-none transition-all">
                             <option value="all">Keseluruhan</option>
                             <option value="today">Hari Ini</option>
-                            <option value="last_7_days">7 Hari Lalu</option>
-                            <option value="last_30_days">30 Hari Lalu</option>
+                            <option value="last_7_days">7 Hari Terakhir</option>
+                            <option value="last_30_days">30 Hari Terakhir</option>
                             <option value="this_week">Minggu Ini</option>
                             <option value="this_month">Bulan Ini</option>
                             <option value="this_year">Tahun Ini</option>
                             <option value="monthly">Pilih Bulan</option>
                             <option value="yearly">Pilih Tahun</option>
-                            <option value="custom">Custom</option>
+                            <option value="custom">Rentang Kustom</option>
                         </select>
-                        <div class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                            <span class="icon-[solar--calendar-minimalistic-bold] text-lg"></span>
+                        <div class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-emerald-600 dark:text-emerald-400">
+                            <span class="icon-[solar--calendar-minimalistic-bold] text-base"></span>
                         </div>
-                        <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                            <span class="icon-[solar--alt-arrow-down-bold-duotone] text-lg"></span>
+                        <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                            <span class="icon-[solar--alt-arrow-down-bold] text-xs"></span>
                         </div>
                     </div>
 
                     @if ($period === 'monthly')
                         <div class="flex items-center gap-2">
                             <select wire:model.live="selectedMonth"
-                                class="px-4 py-2.5 bg-white border border-stroke rounded-xl dark:bg-boxdark dark:border-strokedark text-sm font-bold focus:border-primary outline-none shadow-sm">
+                                class="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-emerald-500 outline-none">
                                 @foreach ($this->months as $index => $name)
                                     <option value="{{ $index }}">{{ $name }}</option>
                                 @endforeach
                             </select>
                             <select wire:model.live="selectedYear"
-                                class="px-4 py-2.5 bg-white border border-stroke rounded-xl dark:bg-boxdark dark:border-strokedark text-sm font-bold focus:border-primary outline-none shadow-sm">
+                                class="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-emerald-500 outline-none">
                                 @foreach ($this->years as $y)
                                     <option value="{{ $y }}">{{ $y }}</option>
                                 @endforeach
@@ -70,448 +83,399 @@
                         </div>
                     @elseif($period === 'yearly')
                         <select wire:model.live="selectedYear"
-                            class="px-4 py-2.5 bg-white border border-stroke rounded-xl dark:bg-boxdark dark:border-strokedark text-sm font-bold focus:border-primary outline-none shadow-sm">
+                            class="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-emerald-500 outline-none">
                             @foreach ($this->years as $y)
                                 <option value="{{ $y }}">{{ $y }}</option>
                             @endforeach
                         </select>
                     @elseif($period === 'custom')
-                        <div
-                            class="flex items-center gap-2 px-4 py-1 bg-white border border-stroke rounded-xl dark:bg-boxdark dark:border-strokedark shadow-sm">
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
                             <input type="date" wire:model.live="startDate"
-                                class="bg-transparent border-none focus:ring-0 text-sm font-bold cursor-pointer text-gray-700 dark:text-white" />
-                            <span class="text-gray-300 font-bold">/</span>
+                                class="bg-transparent border-none text-xs font-semibold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer" />
+                            <span class="text-slate-400 font-bold px-1">&rarr;</span>
                             <input type="date" wire:model.live="endDate"
-                                class="bg-transparent border-none focus:ring-0 text-sm font-bold cursor-pointer text-gray-700 dark:text-white" />
+                                class="bg-transparent border-none text-xs font-semibold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer" />
                         </div>
                     @endif
                 </div>
             </div>
         </div>
 
-        <!-- KPI Area -->
-        <div class="space-y-4">
-            <!-- 3-Panel Summary Banner -->
-            <div
-                class="bg-gradient-to-br from-indigo-600 to-violet-800 p-6 rounded-3xl shadow-xl relative overflow-hidden flex flex-col lg:flex-row items-stretch gap-6 group border border-white/10">
-                <!-- Panel 1: Total Volume -->
-                <div class="relative z-10 text-white min-w-[200px] flex flex-col justify-center">
-                    <p class="text-sm font-black uppercase tracking-[0.2em] text-indigo-200 mb-2">Total Pasien
-                        Terdaftar</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 class="text-6xl font-black leading-none">{{ number_format($this->summary['total']) }}</h3>
-                        <span class="text-sm font-bold text-indigo-300">Jiwa</span>
+        {{-- 2. Executive KPI Cards Row --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            {{-- Total Pasien --}}
+            <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Pasien</p>
+                        <h3 class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
+                            {{ number_format($totalPasien, 0, ',', '.') }}
+                        </h3>
                     </div>
-                    <div class="flex items-center gap-6 mt-6">
-                        <div class="flex flex-col">
-                            <span class="text-sm font-black text-indigo-200 uppercase tracking-widest">Laki-laki</span>
-                            <span
-                                class="text-2xl font-black text-blue-300">{{ number_format($this->summary['gender']['laki']) }}</span>
-                        </div>
-                        <div class="w-px h-8 bg-white/20"></div>
-                        <div class="flex flex-col">
-                            <span class="text-sm font-black text-indigo-200 uppercase tracking-widest">Perempuan</span>
-                            <span
-                                class="text-2xl font-black text-pink-300">{{ number_format($this->summary['gender']['perempuan']) }}</span>
-                        </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                        <span class="icon-[solar--users-group-two-rounded-bold-duotone] text-2xl"></span>
                     </div>
                 </div>
-
-                <!-- Panel 2: Age Demographics Grid -->
-                <div class="relative z-10 text-white flex-1 border-x border-white/10 px-8 hidden lg:block">
-                    <p class="text-sm font-black uppercase tracking-[0.2em] text-indigo-200 mb-4 text-center">
-                        Rincian Kelompok Usia &amp; Gender</p>
-                    <div class="grid grid-cols-3 gap-3">
-                        @foreach ($this->summary['age_groups'] as $age)
-                            <div
-                                class="flex flex-col p-2.5 bg-white/10 rounded-xl border border-white/10 backdrop-blur-sm group/card hover:bg-white/20 transition-all">
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <span
-                                        class="text-sm font-black text-indigo-100 uppercase tracking-tighter truncate w-3/4">{{ $age->kelompok }}</span>
-                                    <span
-                                        class="text-sm font-black bg-white/20 px-1.5 py-0.5 rounded-md">{{ number_format($age->total) }}</span>
-                                </div>
-                                <div class="flex items-center gap-2 pt-1.5 border-t border-white/5">
-                                    <div class="flex-1 flex items-center gap-1 justify-center">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
-                                        <span
-                                            class="text-sm font-black text-blue-200">{{ number_format($age->laki) }}</span>
-                                    </div>
-                                    <div class="flex-1 flex items-center gap-1 justify-center">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span>
-                                        <span
-                                            class="text-sm font-black text-pink-200">{{ number_format($age->perempuan) }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-
-                <!-- Panel 3: Average Age -->
-                <div class="relative z-10 text-white min-w-[200px] flex flex-col justify-center items-center text-center">
-                    <p class="text-sm font-black uppercase tracking-[0.2em] text-indigo-200 mb-2">Rata-rata Usia</p>
-                    <h3 class="text-5xl font-black leading-none">{{ $this->summary['average_age'] }}</h3>
-                    <div class="mt-4 px-4 py-1.5 bg-white/10 rounded-full border border-white/10">
-                        <span class="text-sm font-black text-indigo-100 uppercase tracking-[0.1em]">Tahun</span>
-                    </div>
-                    <span
-                        class="icon-[solar--users-group-two-rounded-bold-duotone] text-6xl opacity-20 absolute -right-4 -bottom-4 rotate-12"></span>
-                </div>
+                <p class="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    Sebaran di <strong class="text-slate-700 dark:text-slate-200">{{ count($summary['charts']['region']['labels']) }}</strong> provinsi terdata
+                </p>
             </div>
 
-            <!-- 4-Card KPI Row -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div
-                    class="bg-white dark:bg-boxdark p-4 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col items-center text-center group hover:border-indigo-500 transition-all">
-                    <span class="text-sm font-black text-gray-400 uppercase tracking-widest mb-1">Umum</span>
-                    <div class="flex items-center gap-1.5">
-                        <h4 class="text-2xl font-black text-indigo-600">{{ number_format($this->summary['type']['umum']) }}
-                        </h4>
-                        <span class="icon-[solar--user-bold-duotone] text-sm text-indigo-400"></span>
+            {{-- Komposisi Gender --}}
+            <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Komposisi Gender</p>
+                    <span class="icon-[solar--men-bold-duotone] text-sky-500 text-lg"></span>
+                </div>
+                <div class="flex items-baseline justify-between text-xs font-bold mb-2">
+                    <span class="text-sky-600 dark:text-sky-400 tabular-nums">L: {{ number_format($laki, 0, ',', '.') }} ({{ $pctLaki }}%)</span>
+                    <span class="text-rose-500 dark:text-rose-400 tabular-nums">P: {{ number_format($perempuan, 0, ',', '.') }} ({{ $pctPerempuan }}%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-rose-500/80 rounded-full overflow-hidden flex">
+                    <div class="bg-sky-500 h-full" style="width: {{ $pctLaki }}%"></div>
+                </div>
+                <p class="mt-2 text-[10px] text-slate-400">Rasio gender pasien periode terpilih</p>
+            </div>
+
+            {{-- Rata-rata Usia --}}
+            <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Rata-rata Usia</p>
+                        <h3 class="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">
+                            {{ $summary['average_age'] }} <span class="text-sm font-bold text-slate-400">Thn</span>
+                        </h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                        <span class="icon-[solar--calendar-bold-duotone] text-2xl"></span>
                     </div>
                 </div>
-                <div
-                    class="bg-white dark:bg-boxdark p-4 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col items-center text-center group hover:border-emerald-600 transition-all">
-                    <span class="text-sm font-black text-gray-400 uppercase tracking-widest mb-1">TNI</span>
-                    <h4 class="text-2xl font-black text-emerald-600">{{ number_format($this->summary['type']['tni']) }}
-                    </h4>
+                <p class="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    Berdasarkan <strong class="text-slate-700 dark:text-slate-200">{{ count($summary['age_groups']) }}</strong> kelompok usia Kemenkes
+                </p>
+            </div>
+
+            {{-- Status Kedinasan --}}
+            <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kelompok Pasien</p>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-black">
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 tabular-nums">TNI: {{ number_format($summary['type']['tni'], 0, ',', '.') }}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 tabular-nums">POLRI: {{ number_format($summary['type']['polri'], 0, ',', '.') }}</span>
+                        </div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                        <span class="icon-[solar--shield-user-bold-duotone] text-2xl"></span>
+                    </div>
                 </div>
-                <div
-                    class="bg-white dark:bg-boxdark p-4 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col items-center text-center group hover:border-amber-500 transition-all">
-                    <span class="text-sm font-black text-gray-400 uppercase tracking-widest mb-1">POLRI</span>
-                    <h4 class="text-2xl font-black text-amber-600">{{ number_format($this->summary['type']['polri']) }}
-                    </h4>
-                </div>
-                <div
-                    class="bg-white dark:bg-boxdark p-4 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col items-center text-center group hover:border-gray-500 transition-all">
-                    <span class="text-sm font-black text-gray-400 uppercase tracking-widest mb-1">Provinsi
-                        Terdata</span>
-                    <h4 class="text-2xl font-black text-gray-700 dark:text-gray-300">
-                        {{ count($this->summary['charts']['region']['labels']) }}</h4>
-                </div>
+                <p class="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    Pasien Umum: <strong class="text-slate-700 dark:text-slate-200 tabular-nums">{{ number_format($summary['type']['umum'], 0, ',', '.') }}</strong>
+                </p>
             </div>
         </div>
 
-        <!-- Main Content Area -->
-        <div class="space-y-8">
-            @if ($mainView === 'chart')
-                <div class="space-y-6">
-                    <!-- Trend & Region Row -->
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div
-                            class="bg-white dark:bg-boxdark p-6 rounded-3xl border border-stroke dark:border-strokedark shadow-sm">
-                            <h4
-                                class="text-sm font-black uppercase tracking-widest text-gray-400 mb-6 flex items-center gap-2">
-                                <span class="icon-[solar--graph-bold-duotone] text-lg text-primary"></span>Tren
-                                Pendaftaran Pasien
-                            </h4>
-                            <div class="h-96" wire:ignore wire:key="chart-pat-trend">
-                                <x-chart chartId="chartPatTrend" chartType="line"
-                                    :labels="$this->summary['charts']['trend']['labels']"
-                                    :datasets="$this->summary['charts']['trend']['datasets']" />
-                            </div>
+        {{-- 3. Rincian Kelompok Usia & Gender Strip --}}
+        <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3.5">
+                <div class="flex items-center gap-2">
+                    <span class="icon-[solar--chart-2-bold-duotone] text-emerald-600 dark:text-emerald-400 text-lg"></span>
+                    <h3 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider">Rincian Kelompok Usia &amp; Gender</h3>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-bold">
+                    <span class="flex items-center gap-1 text-sky-600 dark:text-sky-400"><span class="w-2 h-2 rounded-full bg-sky-500"></span> Laki-laki</span>
+                    <span class="flex items-center gap-1 text-rose-500 dark:text-rose-400"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Perempuan</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+                @foreach ($summary['age_groups'] as $age)
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:border-emerald-500/40 transition-colors">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 truncate">{{ $age->kelompok ?: 'Lainnya' }}</span>
                         </div>
-
-                        <div
-                            class="bg-white dark:bg-boxdark p-6 rounded-3xl border border-stroke dark:border-strokedark shadow-sm">
-                            <h4
-                                class="text-sm font-black uppercase tracking-widest text-gray-400 mb-6 flex items-center gap-2">
-                                <span class="icon-[solar--map-point-bold-duotone] text-lg text-primary"></span>10 Provinsi
-                                Terbanyak
-                            </h4>
-                            <div class="h-96" wire:ignore wire:key="chart-pat-region">
-                                <x-chart chartId="chartPatRegion" chartType="bar" barType="y"
-                                    :labels="$this->summary['charts']['region']['labels']"
-                                    :datasets="$this->summary['charts']['region']['datasets']" />
-                            </div>
+                        <p class="text-lg font-black text-slate-800 dark:text-white tabular-nums">{{ number_format($age->total, 0, ',', '.') }}</p>
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-700 flex items-center justify-between text-[10px] font-bold tabular-nums">
+                            <span class="text-sky-600 dark:text-sky-400">L: {{ number_format($age->laki) }}</span>
+                            <span class="text-rose-500 dark:text-rose-400">P: {{ number_format($age->perempuan) }}</span>
                         </div>
                     </div>
-
-                    <!-- Demographics Section -->
-                    <div
-                        class="bg-gray-50/50 dark:bg-meta-4/5 p-6 rounded-3xl border border-stroke dark:border-strokedark space-y-6">
-                        <div class="flex items-center gap-3">
-                            <div class="p-2 bg-primary/10 text-primary rounded-lg">
-                                <span class="icon-[solar--chart-bold-duotone] text-xl"></span>
-                            </div>
-                            <h3 class="text-xl font-black text-gray-800 dark:text-white uppercase tracking-widest">
-                                Analisis Demografi Pasien</h3>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div
-                                class="bg-white dark:bg-boxdark p-6 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col">
-                                <h4
-                                    class="text-sm font-black uppercase tracking-widest text-gray-400 mb-6 text-center">
-                                    Sebaran Jenis Kelamin</h4>
-                                <div class="h-64 flex items-center justify-center" wire:ignore
-                                    wire:key="chart-pat-gender">
-                                    <x-chart chartId="chartPatGender" chartType="doughnut"
-                                        :labels="$this->demographics['charts']['gender']['labels']"
-                                        :datasets="$this->demographics['charts']['gender']['datasets']" />
-                                </div>
-                            </div>
-                            <div
-                                class="bg-white dark:bg-boxdark p-6 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col">
-                                <h4
-                                    class="text-sm font-black uppercase tracking-widest text-gray-400 mb-6 text-center">
-                                    Kelompok Usia per Gender</h4>
-                                <div class="h-64" wire:ignore wire:key="chart-pat-age">
-                                    <x-chart chartId="chartPatAge" chartType="bar" barType="x"
-                                        :labels="$this->demographics['charts']['age']['labels']"
-                                        :datasets="$this->demographics['charts']['age']['datasets']" />
-                                </div>
-                            </div>
-                            <div
-                                class="bg-white dark:bg-boxdark p-6 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col">
-                                <h4
-                                    class="text-sm font-black uppercase tracking-widest text-gray-400 mb-6 text-center">
-                                    Top 10 Penjamin / Pembayar</h4>
-                                <div class="h-64" wire:ignore wire:key="chart-pat-paytype">
-                                    <x-chart chartId="chartPatPayType" chartType="bar" barType="y"
-                                        :labels="$this->demographics['charts']['pay_type']['labels']"
-                                        :datasets="$this->demographics['charts']['pay_type']['datasets']" />
-                                </div>
-                            </div>
-                            <div
-                                class="bg-white dark:bg-boxdark p-6 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col">
-                                <h4
-                                    class="text-sm font-black uppercase tracking-widest text-gray-400 mb-6 text-center">
-                                    Sebaran Pendidikan</h4>
-                                <div class="h-64" wire:ignore wire:key="chart-pat-education">
-                                    <x-chart chartId="chartPatEducation" chartType="bar" barType="x"
-                                        :labels="$this->demographics['charts']['education']['labels']"
-                                        :datasets="$this->demographics['charts']['education']['datasets']" />
-                                </div>
-                            </div>
-                            <div
-                                class="bg-white dark:bg-boxdark p-6 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col">
-                                <h4
-                                    class="text-sm font-black uppercase tracking-widest text-gray-400 mb-6 text-center">
-                                    Status Pernikahan</h4>
-                                <div class="h-64 flex items-center justify-center" wire:ignore
-                                    wire:key="chart-pat-marital">
-                                    <x-chart chartId="chartPatMarital" chartType="pie"
-                                        :labels="$this->demographics['charts']['marital_status']['labels']"
-                                        :datasets="$this->demographics['charts']['marital_status']['datasets']" />
-                                </div>
-                            </div>
-                            <div
-                                class="bg-white dark:bg-boxdark p-6 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col">
-                                <h4
-                                    class="text-sm font-black uppercase tracking-widest text-gray-400 mb-6 text-center">
-                                    Golongan Darah</h4>
-                                <div class="h-64 flex items-center justify-center" wire:ignore
-                                    wire:key="chart-pat-blood">
-                                    <x-chart chartId="chartPatBlood" chartType="doughnut"
-                                        :labels="$this->demographics['charts']['blood_type']['labels']"
-                                        :datasets="$this->demographics['charts']['blood_type']['datasets']" />
-                                </div>
-                            </div>
-                            <div
-                                class="bg-white dark:bg-boxdark p-6 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col md:col-span-2">
-                                <h4
-                                    class="text-sm font-black uppercase tracking-widest text-gray-400 mb-6 text-center">
-                                    Sebaran Agama</h4>
-                                <div class="h-64" wire:ignore wire:key="chart-pat-religion">
-                                    <x-chart chartId="chartPatReligion" chartType="bar" barType="x"
-                                        :labels="$this->demographics['charts']['religion']['labels']"
-                                        :datasets="$this->demographics['charts']['religion']['datasets']" />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @else
-                <!-- Dalam Angka View -->
-                <div class="space-y-8">
-                    <x-recap.in-figures title="Jenis Kelamin">
-                        <x-box title="Laki-laki" :value="number_format($this->summary['gender']['laki'])"
-                            icon="icon-[solar--men-bold-duotone]" />
-                        <x-box title="Perempuan" :value="number_format($this->summary['gender']['perempuan'])"
-                            icon="icon-[solar--women-bold-duotone]" />
-                    </x-recap.in-figures>
-
-                    <x-recap.in-figures title="Kelompok Usia">
-                        @foreach ($this->summary['age_groups'] as $age)
-                            <x-box :title="$age->kelompok ?: 'Tidak Diketahui'" :value="number_format($age->total)"
-                                icon="icon-[solar--calendar-bold-duotone]" />
-                        @endforeach
-                    </x-recap.in-figures>
-
-                    <x-recap.in-figures title="Jenis Pasien">
-                        <x-box title="Umum" :value="number_format($this->summary['type']['umum'])"
-                            icon="icon-[solar--user-bold-duotone]" />
-                        <x-box title="TNI" :value="number_format($this->summary['type']['tni'])"
-                            icon="icon-[solar--shield-star-bold-duotone]" />
-                        <x-box title="POLRI" :value="number_format($this->summary['type']['polri'])"
-                            icon="icon-[solar--shield-check-bold-duotone]" />
-                    </x-recap.in-figures>
-
-                    <x-recap.in-figures title="Penjamin / Pembayar">
-                        @foreach ($this->demographics['pay_type'] as $item)
-                            <x-box :title="$item->png_jawab ?: '-'" :value="number_format($item->total)"
-                                icon="icon-[solar--wallet-money-bold-duotone]" />
-                        @endforeach
-                    </x-recap.in-figures>
-
-                    <x-recap.in-figures title="Pendidikan">
-                        @foreach ($this->demographics['education'] as $item)
-                            <x-box :title="$item->pnd ?: '-'" :value="number_format($item->total)"
-                                icon="icon-[solar--square-academic-cap-bold-duotone]" />
-                        @endforeach
-                    </x-recap.in-figures>
-
-                    <x-recap.in-figures title="Status Pernikahan">
-                        @foreach ($this->demographics['marital_status'] as $item)
-                            <x-box :title="$item->stts_nikah ?: '-'" :value="number_format($item->total)"
-                                icon="icon-[solar--heart-bold-duotone]" />
-                        @endforeach
-                    </x-recap.in-figures>
-
-                    <x-recap.in-figures title="Golongan Darah">
-                        @foreach ($this->demographics['blood_type'] as $item)
-                            <x-box :title="$item->gol_darah ?: '-'" :value="number_format($item->total)"
-                                icon="icon-[solar--waterdrop-bold-duotone]" />
-                        @endforeach
-                    </x-recap.in-figures>
-
-                    <x-recap.in-figures title="Agama">
-                        @foreach ($this->demographics['religion'] as $item)
-                            <x-box :title="$item->agama ?: '-'" :value="number_format($item->total)"
-                                icon="icon-[solar--hand-heart-bold-duotone]" />
-                        @endforeach
-                    </x-recap.in-figures>
-
-                    <x-recap.in-figures title="Sebaran Provinsi">
-                        @foreach ($this->summary['charts']['region']['labels'] as $index => $label)
-                            <x-box :title="$label ?: '-'" :value="number_format($this->summary['charts']['region']['datasets'][0]['data'][$index] ?? 0)"
-                                icon="icon-[solar--map-point-bold-duotone]" />
-                        @endforeach
-                    </x-recap.in-figures>
-                </div>
-            @endif
+                @endforeach
+            </div>
         </div>
+
+        {{-- 4. Main Content Area (Grafik vs Dalam Angka) --}}
+        @if ($mainView === 'chart')
+            <div class="space-y-5">
+                {{-- Row 1: Tren Pendaftaran & 10 Provinsi Terbanyak --}}
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <span class="icon-[solar--graph-up-bold-duotone] text-xl"></span>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800 dark:text-white">Tren Pendaftaran Pasien Baru</h4>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Pertumbuhan registrasi pasien master pada periode terpilih</p>
+                            </div>
+                        </div>
+                        <div class="h-80" wire:ignore wire:key="chart-pat-trend">
+                            <x-chart chartId="chartPatTrend" chartType="line"
+                                :labels="$summary['charts']['trend']['labels']"
+                                :datasets="$summary['charts']['trend']['datasets']" />
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                                <span class="icon-[solar--map-point-bold-duotone] text-xl"></span>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800 dark:text-white">Top 10 Provinsi Domisili Pasien</h4>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Distribusi asal wilayah pasien terdaftar</p>
+                            </div>
+                        </div>
+                        <div class="h-80" wire:ignore wire:key="chart-pat-region">
+                            <x-chart chartId="chartPatRegion" chartType="bar" barType="y"
+                                :labels="$summary['charts']['region']['labels']"
+                                :datasets="$summary['charts']['region']['datasets']" />
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Row 2: Demografi Grid --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-4">Sebaran Jenis Kelamin</h4>
+                        <div class="h-64 flex items-center justify-center" wire:ignore wire:key="chart-pat-gender">
+                            <x-chart chartId="chartPatGender" chartType="doughnut"
+                                :labels="$demo['charts']['gender']['labels']"
+                                :datasets="$demo['charts']['gender']['datasets']" />
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-4">Kelompok Usia per Gender</h4>
+                        <div class="h-64" wire:ignore wire:key="chart-pat-age">
+                            <x-chart chartId="chartPatAge" chartType="bar" barType="x"
+                                :labels="$demo['charts']['age']['labels']"
+                                :datasets="$demo['charts']['age']['datasets']" />
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-4">Top 10 Penjamin / Cara Bayar</h4>
+                        <div class="h-64" wire:ignore wire:key="chart-pat-paytype">
+                            <x-chart chartId="chartPatPayType" chartType="bar" barType="y"
+                                :labels="$demo['charts']['pay_type']['labels']"
+                                :datasets="$demo['charts']['pay_type']['datasets']" />
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-4">Sebaran Pendidikan</h4>
+                        <div class="h-64" wire:ignore wire:key="chart-pat-education">
+                            <x-chart chartId="chartPatEducation" chartType="bar" barType="x"
+                                :labels="$demo['charts']['education']['labels']"
+                                :datasets="$demo['charts']['education']['datasets']" />
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-4">Status Pernikahan</h4>
+                        <div class="h-64 flex items-center justify-center" wire:ignore wire:key="chart-pat-marital">
+                            <x-chart chartId="chartPatMarital" chartType="pie"
+                                :labels="$demo['charts']['marital_status']['labels']"
+                                :datasets="$demo['charts']['marital_status']['datasets']" />
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-4">Golongan Darah</h4>
+                        <div class="h-64 flex items-center justify-center" wire:ignore wire:key="chart-pat-blood">
+                            <x-chart chartId="chartPatBlood" chartType="doughnut"
+                                :labels="$demo['charts']['blood_type']['labels']"
+                                :datasets="$demo['charts']['blood_type']['datasets']" />
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm md:col-span-2">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-4">Sebaran Agama</h4>
+                        <div class="h-64" wire:ignore wire:key="chart-pat-religion">
+                            <x-chart chartId="chartPatReligion" chartType="bar" barType="x"
+                                :labels="$demo['charts']['religion']['labels']"
+                                :datasets="$demo['charts']['religion']['datasets']" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @else
+            {{-- Tampilan Dalam Angka (Modern Progress Cards Grid) --}}
+            @php
+                $figureGroups = [
+                    [
+                        'title' => 'Penjamin / Pembayar',
+                        'items' => collect($demo['pay_type'])->map(fn($i) => ['label' => $i->png_jawab ?: '-', 'value' => (int) $i->total])->toArray(),
+                    ],
+                    [
+                        'title' => 'Pendidikan',
+                        'items' => collect($demo['education'])->map(fn($i) => ['label' => $i->pnd ?: '-', 'value' => (int) $i->total])->toArray(),
+                    ],
+                    [
+                        'title' => 'Status Pernikahan',
+                        'items' => collect($demo['marital_status'])->map(fn($i) => ['label' => $i->stts_nikah ?: '-', 'value' => (int) $i->total])->toArray(),
+                    ],
+                    [
+                        'title' => 'Golongan Darah',
+                        'items' => collect($demo['blood_type'])->map(fn($i) => ['label' => $i->gol_darah ?: '-', 'value' => (int) $i->total])->toArray(),
+                    ],
+                    [
+                        'title' => 'Agama',
+                        'items' => collect($demo['religion'])->map(fn($i) => ['label' => $i->agama ?: '-', 'value' => (int) $i->total])->toArray(),
+                    ],
+                    [
+                        'title' => 'Top 10 Provinsi',
+                        'items' => collect($summary['charts']['region']['labels'])->map(fn($label, $idx) => [
+                            'label' => $label ?: '-',
+                            'value' => (int) ($summary['charts']['region']['datasets'][0]['data'][$idx] ?? 0),
+                        ])->toArray(),
+                    ],
+                ];
+            @endphp
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                @foreach ($figureGroups as $group)
+                    @php
+                        $groupTotal = array_sum(array_column($group['items'], 'value'));
+                    @endphp
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">{{ $group['title'] }}</h4>
+                            <span class="text-[11px] font-bold text-slate-400 tabular-nums">Total: {{ number_format($groupTotal, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                            @forelse ($group['items'] as $row)
+                                @php $pct = $groupTotal > 0 ? round(($row['value'] / $groupTotal) * 100, 1) : 0; @endphp
+                                <div>
+                                    <div class="flex items-center justify-between text-xs mb-1">
+                                        <span class="font-semibold text-slate-700 dark:text-slate-200 truncate pr-2">{{ $row['label'] }}</span>
+                                        <span class="font-bold text-slate-800 dark:text-white shrink-0 tabular-nums">
+                                            {{ number_format($row['value'], 0, ',', '.') }}
+                                            <span class="text-[10px] font-normal text-slate-400">({{ $pct }}%)</span>
+                                        </span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $pct }}%"></div>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="text-xs text-slate-400 italic text-center py-4">Tidak ada data pada periode ini.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
     </div>
 
     @script
         <script>
-            Alpine.data('chartComponent', (chartId, chartType, barType, initialLabels, initialDatasets) => ({
-                chart: null,
-                _updateHandler: null,
-                _initTimeout: null,
-                _resizeObserver: null,
-                _currentData: null,
+            Alpine.data('chartComponent', (chartId, chartType, barType, initialLabels, initialDatasets) => {
+                let chartInstance = null;
+                let updateHandler = null;
+                let initTimeout = null;
+                let currentData = {
+                    labels: JSON.parse(JSON.stringify(initialLabels || [])),
+                    datasets: JSON.parse(JSON.stringify(initialDatasets || []))
+                };
 
-                init() {
-                    this._currentData = {
-                        labels: JSON.parse(JSON.stringify(initialLabels || [])),
-                        datasets: JSON.parse(JSON.stringify(initialDatasets || []))
-                    };
-
-                    this._resizeObserver = new ResizeObserver((entries) => {
-                        for (let entry of entries) {
-                            if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
-                                if (!this.chart || this.chart.width === 0 || this.chart.height === 0) {
-                                    this.initChart(this._currentData);
-                                } else {
-                                    try { this.chart.resize(); } catch (e) {}
-                                }
-                            }
-                        }
-                    });
-
-                    if (this.$refs.chartContainer) {
-                        this._resizeObserver.observe(this.$refs.chartContainer);
-                    }
-
-                    this.initChart(this._currentData);
-
-                    this._updateHandler = (event) => {
-                        const payload = JSON.parse(JSON.stringify(event.detail));
-                        if (!payload || !payload.labels) return;
-                        this._currentData = payload;
-
-                        const canvas = this.$refs.chartContainer ? this.$refs.chartContainer.querySelector('canvas') : null;
-                        const existingChart = canvas ? Chart.getChart(canvas) : null;
-
-                        if (existingChart && document.body.contains(canvas) && canvas.offsetWidth > 0 && canvas.offsetHeight > 0) {
-                            try {
-                                existingChart.data.labels = payload.labels;
-                                existingChart.data.datasets = payload.datasets;
-                                existingChart.update();
-                                this.chart = existingChart;
-                            } catch (e) {
-                                this.initChart(payload);
-                            }
-                        } else {
-                            this.initChart(payload);
-                        }
-                    };
-
-                    window.addEventListener(`refreshChartData-${chartId}`, this._updateHandler);
-                },
-                destroy() {
-                    if (this._initTimeout) clearTimeout(this._initTimeout);
-                    if (this._resizeObserver) {
-                        this._resizeObserver.disconnect();
-                        this._resizeObserver = null;
-                    }
-                    window.removeEventListener(`refreshChartData-${chartId}`, this._updateHandler);
-                    if (this.chart) {
-                        try { this.chart.destroy(); } catch (e) {}
-                        this.chart = null;
-                    }
-                },
-                initChart(data) {
-                    if (!data || !data.labels) return;
-                    this._currentData = data;
-                    if (this._initTimeout) clearTimeout(this._initTimeout);
-                    this._initTimeout = setTimeout(() => {
-                        if (!this.$refs.chartContainer) return;
-                        if (this.$refs.chartContainer.offsetWidth === 0 && this.$refs.chartContainer.offsetHeight === 0) {
-                            return;
-                        }
-                        let canvas = this.$refs.chartContainer.querySelector('canvas');
-                        if (!canvas) {
-                            canvas = document.createElement('canvas');
-                            canvas.id = chartId;
-                            canvas.className = 'w-full h-full';
-                            this.$refs.chartContainer.appendChild(canvas);
-                        }
-                        if (this.chart) {
-                            try { this.chart.destroy(); } catch (e) {}
-                            this.chart = null;
-                        }
-                        const existing = Chart.getChart(canvas);
-                        if (existing) {
-                            try { existing.destroy(); } catch (e) {}
-                        }
-                        const ctx = canvas.getContext('2d');
-                        if (!ctx) return;
+                const safeDestroy = () => {
+                    if (chartInstance) {
                         try {
-                            this.chart = new Chart(ctx, {
-                                type: chartType,
-                                data: {
-                                    labels: [...(data.labels || [])],
-                                    datasets: (data.datasets || []).map(ds => ({ ...ds }))
-                                },
-                                options: {
-                                    scales: chartType === 'doughnut' || chartType === 'pie' ? {} : {
-                                        y: { beginAtZero: true },
-                                        x: { beginAtZero: true },
+                            chartInstance.stop();
+                            chartInstance.destroy();
+                        } catch (e) {}
+                        chartInstance = null;
+                    }
+                };
+
+                return {
+                    init() {
+                        this.initChart(currentData);
+
+                        updateHandler = (event) => {
+                            const payload = JSON.parse(JSON.stringify(event.detail));
+                            if (!payload || !payload.labels) return;
+                            currentData = payload;
+                            this.initChart(payload);
+                        };
+
+                        window.addEventListener(`refreshChartData-${chartId}`, updateHandler);
+                    },
+                    destroy() {
+                        if (initTimeout) clearTimeout(initTimeout);
+                        if (updateHandler) window.removeEventListener(`refreshChartData-${chartId}`, updateHandler);
+                        safeDestroy();
+                    },
+                    initChart(data) {
+                        if (!data || !data.labels) return;
+                        if (initTimeout) clearTimeout(initTimeout);
+
+                        initTimeout = setTimeout(() => {
+                            const container = this.$refs.chartContainer;
+                            if (!container || !container.isConnected) return;
+
+                            let canvas = container.querySelector('canvas');
+                            if (!canvas) {
+                                canvas = document.createElement('canvas');
+                                canvas.id = chartId;
+                                canvas.className = 'w-full h-full';
+                                container.appendChild(canvas);
+                            }
+
+                            safeDestroy();
+                            const existing = Chart.getChart(canvas);
+                            if (existing) {
+                                try {
+                                    existing.stop();
+                                    existing.destroy();
+                                } catch (e) {}
+                            }
+
+                            const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+                            const textColor = isDark ? '#94a3b8' : '#64748b';
+                            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+
+                            try {
+                                chartInstance = new Chart(canvas, {
+                                    type: chartType,
+                                    data: {
+                                        labels: [...(data.labels || [])],
+                                        datasets: (data.datasets || []).map(ds => ({ ...ds }))
                                     },
-                                    indexAxis: barType,
-                                    responsive: true,
-                                    maintainAspectRatio: false,
-                                    animation: { duration: 400 }
-                                }
-                            });
-                        } catch (e) { console.error(`Chart init error [${chartId}]:`, e); }
-                    }, 50);
-                }
-            }));
+                                    options: {
+                                        scales: chartType === 'doughnut' || chartType === 'pie' ? {} : {
+                                            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
+                                            x: { beginAtZero: true, grid: { display: false }, ticks: { color: textColor } },
+                                        },
+                                        plugins: {
+                                            legend: {
+                                                labels: { color: textColor, usePointStyle: true, boxWidth: 8, font: { size: 11 } }
+                                            }
+                                        },
+                                        indexAxis: barType,
+                                        responsive: true,
+                                        maintainAspectRatio: false,
+                                        animation: false
+                                    }
+                                });
+                            } catch (e) {
+                                console.error(`Chart init error [${chartId}]:`, e);
+                            }
+                        }, 40);
+                    }
+                };
+            });
 
             const handleRefresh = (eventName, chartMappings) => {
                 Livewire.on(eventName, (eventData) => {
@@ -522,7 +486,6 @@
                         } else if (Array.isArray(eventData) && eventData[0] && eventData[0].charts) {
                             payload = eventData[0].charts;
                         }
-
                         if (!payload) return;
 
                         const cleanCharts = JSON.parse(JSON.stringify(payload));
@@ -534,9 +497,11 @@
                                         window.dispatchEvent(new CustomEvent(`refreshChartData-${mapping.name}`, { detail: chartData }));
                                     }
                                 });
-                            }, 150);
+                            }, 100);
                         });
-                    } catch (e) { console.error(`Error refreshing ${eventName}:`, e); }
+                    } catch (e) {
+                        console.error(`Error refreshing ${eventName}:`, e);
+                    }
                 });
             };
 

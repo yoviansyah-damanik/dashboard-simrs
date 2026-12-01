@@ -1,63 +1,104 @@
-<div class=
-    "relative px-6 pb-6 pr-12 overflow-hidden bg-white rounded-md pt-9 drop-shadow-md">
-    <div class="absolute top-0 left-0 flex items-start">
-        <div @class([
-            'text-sm text-center py-1 px-3 rounded-br-md inline-flex gap-1',
-            'bg-green-100 text-green-700' =>
-                $patient['ranap']['status_ranap'] == 'Masa Perawatan',
-            'bg-red-100 text-red-700' =>
-                $patient['ranap']['status_ranap'] != 'Masa Perawatan',
-        ])>
-            <span class="hidden lg:block">
-                Status Ranap:
+@php
+    $p = $patient['pasien']['data'];
+    $reg = $patient['pendaftaran'];
+    $ranap = $patient['ranap'];
+    $pj = $patient['pasien']['penanggungjawab'];
+    $isMale = $p['jenis_kelamin'] === 'Laki-laki';
+    $isActive = $ranap['status_ranap'] === 'Masa Perawatan';
+    $isTni = str_contains(strtoupper($p['jenis_pasien']), 'TNI');
+    $isPolri = str_contains(strtoupper($p['jenis_pasien']), 'POLRI');
+    $bangsal = $ranap['kamar']['bangsal']['nama_bangsal'] ?? $ranap['kamar']['kode_kamar'];
+    $initials = collect(explode(' ', trim($p['nama'])))->filter()->take(2)->map(fn($w) => strtoupper(mb_substr($w, 0, 1)))->implode('');
+@endphp
+
+<div class="bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:border-emerald-500/40 transition-all overflow-hidden">
+    {{-- Card Top Strip --}}
+    <div class="px-4 sm:px-5 py-3 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg font-mono text-[11px] font-black bg-slate-200/70 dark:bg-slate-700 text-slate-800 dark:text-slate-100">
+                {{ $reg['no_rawat'] }}
             </span>
-            {{ $patient['ranap']['status_ranap'] }}
+            <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider {{ $isActive ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">
+                {{ $ranap['status_ranap'] }}
+            </span>
+            @if ($isTni)
+                <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase bg-emerald-600 text-white">Pasien Dinas TNI</span>
+            @elseif ($isPolri)
+                <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase bg-amber-500 text-white">Pasien Dinas POLRI</span>
+            @endif
         </div>
-        @if (str_contains(strtoupper($patient['pasien']['data']['jenis_pasien']), 'TNI'))
-            <div
-                class="bg-emerald-600 text-white text-[10px] font-black px-3 py-1 rounded-b-md shadow-sm ml-1 uppercase tracking-tighter">
-                Pasien Dinas TNI
-            </div>
-        @endif
+
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+            <span class="px-2.5 py-0.5 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-400">
+                {{ $bangsal }}
+            </span>
+            <span class="px-2.5 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 tabular-nums">
+                {{ $ranap['lama_sistem'] }} Hari
+            </span>
+        </div>
     </div>
-    <div class="xl:[column-count:5] sm:[column-count:3] [column-count:2] gap-x-3">
-        {{-- Identitas Utama Pasien --}}
-        <x-patient-item title="No Rawat" :value="$patient['pendaftaran']['no_rawat']" />
-        <x-patient-item title="No Rekam Medis" :value="$patient['pasien']['data']['no_rekam_medis']" />
-        <x-patient-item title="Nama Pasien" :value="$patient['pasien']['data']['nama']" />
-        <x-patient-item title="Jenis Kelamin" :value="$patient['pasien']['data']['jenis_kelamin']" />
-        <x-patient-item title="Tempat, Tgl Lahir" :value="$patient['pasien']['data']['tempat_lahir'] . ', ' . $patient['pasien']['data']['tanggal_lahir']" />
-        <x-patient-item title="Umur Daftar" :value="$patient['pendaftaran']['umur_mendaftar']" />
-        <x-patient-item title="Alamat" :value="$patient['pasien']['data']['alamat']" />
 
-        {{-- Data Kamar & Rawat Inap --}}
-        <x-patient-item title="Kamar" :value="$patient['ranap']['kamar']['bangsal']['nama_bangsal'] ?? $patient['ranap']['kamar']['kode_kamar']" />
-        <x-patient-item title="DPJP" :value="$patient['dokter']['nama_dokter']" />
-        <x-patient-item title="Waktu Masuk" :value="$patient['ranap']['waktu_masuk']" />
-        <x-patient-item title="Lama Perawatan" :value="$patient['ranap']['lama'] . ' Hari'" />
-        <x-patient-item title="Lama Perawatan (Sistem)" :value="$patient['ranap']['lama_sistem'] . ' Hari'" />
-        @if ($patient['ranap']['status_pulang'] != '-')
-            <x-patient-item title="Status Pulang" :value="$patient['ranap']['status_pulang']" />
-            <x-patient-item title="Waktu Keluar" :value="$patient['ranap']['waktu_keluar']" />
-        @endif
+    {{-- Card Body --}}
+    <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+        {{-- Identitas Pasien --}}
+        <div class="lg:col-span-4 flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0 {{ $isMale ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300' }}">
+                {{ $initials ?: '?' }}
+            </div>
+            <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <h4 class="font-black text-sm text-slate-800 dark:text-white truncate">{{ $p['nama'] }}</h4>
+                    <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">RM: {{ $p['no_rekam_medis'] }}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span class="font-bold {{ $isMale ? 'text-sky-600 dark:text-sky-400' : 'text-rose-500 dark:text-rose-400' }}">{{ $p['jenis_kelamin'] }}</span>
+                    <span>&bull;</span>
+                    <span>{{ $reg['umur_mendaftar'] }}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 line-clamp-1">{{ $p['alamat'] }}</p>
+            </div>
+        </div>
 
-        {{-- Diagnosa Medis --}}
-        <x-patient-item title="Diagnosa Awal" :value="$patient['ranap']['diagnosa_awal']" />
-        @if ($patient['ranap']['status_pulang'] != '-')
-            <x-patient-item title="Diagnosa Akhir" :value="$patient['ranap']['diagnosa_akhir']" />
-        @endif
-        <x-patient-item title="ICD X" :value="$patient['ranap']['icd10']
-            ? $patient['ranap']['icd10']['kd_penyakit'] . ' - ' . $patient['ranap']['icd10']['nm_penyakit']
-            : '-'" />
-        <x-patient-item title="ICD IX" :value="$patient['ranap']['icd9']
-            ? $patient['ranap']['icd9']['kode'] . ' - ' . $patient['ranap']['icd9']['deskripsi_panjang']
-            : '-'" />
+        {{-- DPJP & Waktu Perawatan --}}
+        <div class="lg:col-span-3 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-4 space-y-1.5">
+            <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Dokter DPJP</p>
+                <p class="font-bold text-emerald-700 dark:text-emerald-400">{{ $patient['dokter']['nama_dokter'] }}</p>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                <span class="font-semibold">Masuk:</span> {{ $ranap['waktu_masuk'] }}
+                @if ($ranap['status_pulang'] != '-')
+                    <br><span class="font-semibold">Keluar:</span> {{ $ranap['waktu_keluar'] }} ({{ $ranap['status_pulang'] }})
+                @endif
+            </div>
+        </div>
 
-        {{-- Penjaminan & Penanggung Jawab --}}
-        <x-patient-item title="Jenis Bayar" :value="$patient['pendaftaran']['jenis_bayar']" />
-        <x-patient-item title="No. Peserta" :value="$patient['pasien']['data']['no_peserta']" />
-        <x-patient-item title="Jenis Pasien" :value="$patient['pasien']['data']['jenis_pasien']" />
-        <x-patient-item title="Nama Pj" :value="$patient['pasien']['penanggungjawab']['nama']" />
-        <x-patient-item title="Hubungan Pj" :value="$patient['pasien']['penanggungjawab']['status']" />
+        {{-- Diagnosa & ICD --}}
+        <div class="lg:col-span-3 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-4 space-y-1">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Diagnosa &amp; Kode ICD</p>
+            <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 line-clamp-1">
+                Awal: {{ $ranap['diagnosa_awal'] ?: '-' }}
+            </p>
+            @if ($ranap['icd10'])
+                <p class="text-[10px] font-mono text-rose-600 dark:text-rose-400 line-clamp-1">
+                    ICD-10: {{ $ranap['icd10']['kd_penyakit'] }} - {{ $ranap['icd10']['nm_penyakit'] }}
+                </p>
+            @endif
+            @if ($ranap['icd9'])
+                <p class="text-[10px] font-mono text-indigo-600 dark:text-indigo-400 line-clamp-1">
+                    ICD-9: {{ $ranap['icd9']['kode'] }} - {{ $ranap['icd9']['deskripsi_panjang'] }}
+                </p>
+            @endif
+        </div>
+
+        {{-- Penjamin & PJ --}}
+        <div class="lg:col-span-2 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-4 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-1">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">{{ $reg['jenis_bayar'] }}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                PJ: <strong class="text-slate-700 dark:text-slate-200">{{ $pj['nama'] ?: '-' }}</strong>
+            </p>
+        </div>
     </div>
 </div>

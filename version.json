@@ -1,5 +1,19 @@
 [
     {
+        "version": "2.10.0",
+        "date": "2026-12-01",
+        "title": "Minor Release: Redesain 5 Halaman Operasional Inti (/pasien/rekap, /pendaftaran, /pendaftaran/rekap, /ranap, /laboratorium)",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Redesain halaman Rekap & Demografi Pasien (/pasien/rekap) dengan 4 kartu KPI eksekutif, strip rincian 8 kelompok usia & gender, mode Dalam Angka berbasis progress bar persentase, serta stabilisasi Chart.js anti-error.",
+            "Redesain halaman Data Pendaftaran (/pendaftaran) beserta komponen kartu registered-patient-item dengan header eksekutif, pintasan periode cepat, panel Filter Lanjutan yang dapat dilipat, tombol Reset, dan dukungan Dark Mode penuh.",
+            "Redesain halaman Rekap Pendaftaran (/pendaftaran/rekap) dengan 5 kartu pemilih periode interaktif, switcher pill modern, kartu rekapitulasi ber-progress bar pada mode Dalam Angka, serta kontainer grafik modern.",
+            "Redesain halaman Data Rawat Inap (/ranap) beserta komponen kartu inpatient-item dengan status perawatan yang jelas, panel Filter Lanjutan yang dapat dilipat, badge bangsal & lama rawat, serta tombol Ekspor CSV dan Cetak PDF Data.",
+            "Redesain halaman Layanan Laboratorium (/laboratorium) beserta komponen kartu laboratory-item dengan pintasan tanggal cepat, auto-reset paginasi, ringkasan total biaya halaman, dan aksen warna status Ralan/Ranap."
+        ]
+    },
+    {
         "version": "2.9.0",
         "date": "2026-12-01",
         "title": "Minor Release: Redesain Total Halaman Data Master Pasien (/pasien) dengan KPI Eksekutif, Smart Filter, & Mode Privasi",

@@ -11,6 +11,12 @@ Route::middleware('guest')
     ->group(function () {
         Route::get('/login', \App\Livewire\Auth\Login::class)
             ->name('login');
+
+        // Single Sign-On (OAuth-RS / OIDC)
+        Route::get('/auth/sso/redirect', [\App\Http\Controllers\Auth\SsoController::class, 'redirect'])
+            ->name('sso.redirect');
+        Route::get('/auth/sso/callback', [\App\Http\Controllers\Auth\SsoController::class, 'callback'])
+            ->name('sso.callback');
     });
 
 Route::middleware('auth')

@@ -3,10 +3,10 @@
 namespace App\Livewire\Users;
 
 use App\Models\User;
-use Livewire\Component;
-use Livewire\Attributes\On;
 use App\Repository\UserRepository;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\On;
+use Livewire\Component;
 
 class ActivationMenu extends Component
 {
@@ -17,19 +17,29 @@ class ActivationMenu extends Component
     public bool $isActive = true;
 
     #[On('setUserToActivate')]
-    public function setUserToActivate(string $id)
+    public function setUserToActivate(string $id): void
     {
         $user = User::find($id);
 
         if ($user) {
-            $this->userId = $user->id;
+            $this->userId = (string) $user->id;
             $this->name = $user->name;
             $this->isActive = (bool) $user->is_active;
         }
     }
 
-    public function toggle()
+    public function toggle(): void
     {
+        if (!$this->userId) {
+            return;
+        }
+
+        // Cegah menonaktifkan akun sendiri
+        if ($this->isActive && (string) auth()->id() === (string) $this->userId) {
+            $this->alert('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
+            return;
+        }
+
         try {
             $user = UserRepository::toggleActive($this->userId);
             $this->isActive = (bool) $user->is_active;
@@ -37,8 +47,6 @@ class ActivationMenu extends Component
             $this->alert('success', $this->isActive ? 'Berhasil mengaktifkan pengguna.' : 'Berhasil menonaktifkan pengguna.');
             $this->dispatch('refreshUsers');
             $this->dispatch('toggle-activation-user-modal');
-        } catch (\Exception $e) {
-            $this->alert('error', $e->getMessage());
         } catch (\Throwable $e) {
             $this->alert('error', $e->getMessage());
         }

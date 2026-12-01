@@ -1,5 +1,47 @@
 [
     {
+        "version": "2.14.0",
+        "date": "2026-12-01",
+        "title": "Minor Release: Implementasi Role 3 Level & Sinkronisasi Katalog Master Role SSO (OAuth-RS)",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Penambahan skema tabel sso_roles (unique key level+code, parent Lv1/Lv2, spatie_role_id, is_override, is_active) dan pivot sso_role_user beserta relasi pada model User & SsoRole.",
+            "Implementasi SsoRoleCatalogSyncService menggunakan OAuth 2.0 Client Credentials (M2M) untuk menarik katalog GET /oauth/roles (JWT RS256 terverifikasi JWKS), mengecualikan SUPERADMIN, serta soft-deactivate role yang dihapus.",
+            "Penambahan perintah Artisan sso:sync-roles dan jadwal sinkronisasi otomatis setiap 1 jam di routes/console.php.",
+            "Pembaruan alur login SSO pada OAuthRsService untuk menyinkronkan relasi 3-level role (Lv1 Sistem, Lv2 Profesi, Lv3 Jabatan) ke sso_role_user dan memetakan peran Spatie lokal secara berjenjang (prioritas Level 3 -> Level 2 -> Level 1).",
+            "Penambahan tab 'Katalog Role 3 Level (SSO)', tombol 'Sync Master Role SSO', filter level, dan dropdown pemetaan peran Dashboard pada halaman /hak-akses, serta badge role 3 level pada /manajemen-pengguna."
+        ]
+    },
+    {
+        "version": "2.13.0",
+        "date": "2026-12-01",
+        "title": "Minor Release: Integrasi Login Single Sign-On (SSO) OAuth-RS / OIDC",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Penambahan fitur Login melalui Single Sign-On (SSO) terintegrasi dengan portal oauth-rs menggunakan alur OAuth 2.0 Authorization Code + PKCE (S256) dan validasi state anti-CSRF.",
+            "Implementasi verifikasi tanda tangan digital JWT RS256 untuk respons UserInfo (application/jwt) dan Back-Channel Logout menggunakan kunci publik JWKS (/oauth/keys) dengan dukungan rotasi kid otomatis.",
+            "Penambahan kolom sso_id dan simrs_id pada tabel users beserta mekanisme penautan akun otomatis (auto-linking & auto-provisioning) dan pemetaan hierarki peran SSO ke Spatie Role & Permission.",
+            "Penambahan webhook OIDC Back-Channel Logout 1.0 (POST /api/oidc/backchannel-logout) untuk pemutusan sesi lokal seketika saat akses pengguna dicabut di portal oauth-rs, serta pencabutan token RFC 7009 saat logout.",
+            "Pembaruan antarmuka halaman Login (/login) dengan tombol 'Masuk dengan SSO RS' yang mendukung Dark Mode dan notifikasi error SSO."
+        ]
+    },
+    {
+        "version": "2.12.0",
+        "date": "2026-12-01",
+        "title": "Minor Release: Redesain & Perbaikan Fungsional Manajemen Pengguna (/manajemen-pengguna) dan Peran & Hak Akses (/hak-akses)",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Perbaikan bug fatal pada edit pengguna (/manajemen-pengguna) akibat konkatenasi objek aturan Password saat kata sandi tidak diubah, serta perbaikan validasi email internal rumah sakit (menghapus ketergantungan DNS eksternal).",
+            "Perbaikan paginasi (WithPagination + auto-reset halaman), perluasan pencarian multi-kolom (username, nama, email, jabatan), penambahan filter status akun (Aktif/Nonaktif), serta proteksi anti-hapus dan anti-nonaktifkan akun sendiri.",
+            "Redesain halaman Manajemen Pengguna (/manajemen-pengguna) dengan header eksekutif, 4 kartu KPI, bilah filter cerdas, tabel modern ber-avatar inisial & badge 'Anda', form 2 kolom, Dark Mode penuh, serta modal !mt-0.",
+            "Perbaikan manajemen Peran & Hak Akses (/hak-akses): sinkronisasi otomatis cache Spatie Permission pada operasi CRUD, penetapan guard_name 'web', perbaikan paginasi, dan proteksi anti-lockout penghapusan peran sendiri.",
+            "Redesain halaman Peran & Hak Akses (/hak-akses) dengan 4 kartu KPI, tabel ber-progress bar cakupan izin & badge pengguna, serta modal matriks izin interaktif dilengkapi pencarian live, penghitung izin terpilih, dan tombol Pilih Semua / Kosongkan."
+        ]
+    },
+    {
         "version": "2.11.0",
         "date": "2026-12-01",
         "title": "Minor Release: Redesain /ralan & Grafik /pendaftaran/rekap, Modal Detail & Sampel Lab, serta Halaman Nilai Kritis Laboratorium",

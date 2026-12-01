@@ -4,17 +4,12 @@ namespace App\Repository;
 
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Spatie\Permission\Models\Role;
 
 interface UserInterface {}
 
 class UserRepository implements UserInterface
 {
-    /**
-     * Fungsi ini bersifat final. Merubah mapping berakibat pada struktur data yang ditampilkan.
-     * Jika ingin merubah isi data, ubahlah pada fungsi reconstruction().
-     * @param $patient array
-     * @return array
-     */
     private function mapping(User $user): array
     {
         return [
@@ -23,16 +18,23 @@ class UserRepository implements UserInterface
             'name' => $user->name,
             'email' => $user->email,
             'as' => $user->as,
-            'role' => $user->roleName,
+            'role' => $user->roles->first()?->name ?? ($user->roleName ?: '-'),
+            'sso_roles' => $user->relationLoaded('ssoRoles')
+                ? $user->ssoRoles->map(fn($r) => [
+                    'level' => $r->level,
+                    'code' => $r->code,
+                    'name' => $r->name,
+                ])->values()->all()
+                : [],
             'is_active' => (bool) $user->is_active,
             'created_at' => $user->created_at,
-            'last_login_at' => $user->last_login_at
+            'last_login_at' => $user->last_login_at,
         ];
     }
 
     public static function getUser(string $id): ?array
     {
-        $user = User::with('roles')->find($id);
+        $user = User::with(['roles', 'ssoRoles'])->find($id);
 
         return $user ? (new self)->mapping($user) : null;
     }
@@ -40,14 +42,17 @@ class UserRepository implements UserInterface
     public static function create(array $data): User
     {
         $user = User::create([
-            'username' => $data['username'],
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'as' => $data['as'],
+            'username' => trim($data['username']),
+            'name' => trim($data['name']),
+            'email' => trim($data['email']),
+            'as' => trim($data['as']),
             'password' => bcrypt($data['password']),
+            'is_active' => true,
         ]);
 
-        $user->assignRole($data['role']);
+        if (!empty($data['role'])) {
+            $user->assignRole($data['role']);
+        }
 
         return $user;
     }
@@ -57,13 +62,15 @@ class UserRepository implements UserInterface
         $user = User::findOrFail($id);
 
         $user->update([
-            'username' => $data['username'],
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'as' => $data['as'],
+            'username' => trim($data['username']),
+            'name' => trim($data['name']),
+            'email' => trim($data['email']),
+            'as' => trim($data['as']),
         ]);
 
-        $user->syncRoles([$data['role']]);
+        if (!empty($data['role'])) {
+            $user->syncRoles([$data['role']]);
+        }
 
         return $user;
     }
@@ -88,23 +95,56 @@ class UserRepository implements UserInterface
         return $user;
     }
 
+    public static function getSummaryStats(): array
+    {
+        $total = User::count();
+        $aktif = User::where('is_active', true)->count();
+        $nonaktif = max(0, $total - $aktif);
+        $totalRoles = Role::count();
+
+        return [
+            'total' => $total,
+            'aktif' => $aktif,
+            'nonaktif' => $nonaktif,
+            'total_roles' => $totalRoles,
+        ];
+    }
+
     public static function getAll(
         ?string $search = null,
-        string | array  $role = 'semua',
-        int $limit = 10
+        string | array $role = 'semua',
+        int $limit = 10,
+        string $status = 'semua'
     ): array | LengthAwarePaginator {
-        $result = User::with('roles')
+        $trimmed = trim((string) $search);
+
+        $query = User::with(['roles', 'ssoRoles'])
             ->when(
-                $role != 'semua',
+                $role && $role !== 'semua',
                 fn($q) => $q->role($role)
             )
-            ->when($search, fn($q) => $q->where('name', 'like', "%$search%"))
-            ->limit($limit);
+            ->when(
+                $status === 'aktif',
+                fn($q) => $q->where('is_active', true)
+            )
+            ->when(
+                $status === 'nonaktif',
+                fn($q) => $q->where('is_active', false)
+            )
+            ->when($trimmed !== '', function ($q) use ($trimmed) {
+                $q->where(function ($w) use ($trimmed) {
+                    $w->where('username', 'like', "%{$trimmed}%")
+                        ->orWhere('name', 'like', "%{$trimmed}%")
+                        ->orWhere('email', 'like', "%{$trimmed}%")
+                        ->orWhere('as', 'like', "%{$trimmed}%");
+                });
+            })
+            ->orderByDesc('is_active')
+            ->orderBy('name', 'asc');
 
-        return tap($result->paginate($limit), function ($paginatedInstance) {
+        return tap($query->paginate($limit), function ($paginatedInstance) {
             return $paginatedInstance->getCollection()->transform(function ($value) {
-                return (new self)
-                    ->mapping($value);
+                return (new self)->mapping($value);
             });
         });
     }

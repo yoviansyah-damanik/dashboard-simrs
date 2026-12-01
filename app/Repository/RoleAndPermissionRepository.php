@@ -2,9 +2,10 @@
 
 namespace App\Repository;
 
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 interface RoleAndPermissionInterface {}
 
@@ -22,13 +23,30 @@ class RoleAndPermissionRepository implements RoleAndPermissionInterface
         ];
     }
 
+    public static function getSummaryStats(): array
+    {
+        $totalRoles = Role::count();
+        $totalPermissions = Permission::count();
+        $totalGroups = count(self::getGroupedPermissions());
+        $assignedUsers = \App\Models\User::whereHas('roles')->count();
+
+        return [
+            'total_roles' => $totalRoles,
+            'total_permissions' => $totalPermissions,
+            'total_groups' => $totalGroups,
+            'assigned_users' => $assignedUsers,
+        ];
+    }
+
     public static function getAll(?string $search = null, int $limit = 10): array | LengthAwarePaginator
     {
-        $result = Role::with('permissions')
-            ->when($search, fn($q) => $q->where('name', 'like', "%$search%"))
-            ->limit($limit);
+        $trimmed = trim((string) $search);
 
-        return tap($result->paginate($limit), function ($paginatedInstance) {
+        $query = Role::with('permissions')
+            ->when($trimmed !== '', fn($q) => $q->where('name', 'like', "%{$trimmed}%"))
+            ->orderBy('name', 'asc');
+
+        return tap($query->paginate($limit), function ($paginatedInstance) {
             return $paginatedInstance->getCollection()->transform(function ($value) {
                 return (new self)->mapping($value);
             });
@@ -48,7 +66,8 @@ class RoleAndPermissionRepository implements RoleAndPermissionInterface
      */
     public static function getGroupedPermissions(): array
     {
-        return Permission::all()
+        return Permission::orderBy('name')
+            ->get()
             ->groupBy(fn($permission) => explode(' ', $permission->name)[0])
             ->map(fn($group) => $group->pluck('name')->toArray())
             ->toArray();
@@ -56,8 +75,12 @@ class RoleAndPermissionRepository implements RoleAndPermissionInterface
 
     public static function create(string $name, array $permissions = []): Role
     {
-        $role = Role::create(['name' => $name]);
+        $role = Role::create([
+            'name' => trim($name),
+            'guard_name' => 'web',
+        ]);
         $role->syncPermissions($permissions);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return $role;
     }
@@ -65,8 +88,9 @@ class RoleAndPermissionRepository implements RoleAndPermissionInterface
     public static function update(int $id, string $name, array $permissions = []): Role
     {
         $role = Role::findOrFail($id);
-        $role->update(['name' => $name]);
+        $role->update(['name' => trim($name)]);
         $role->syncPermissions($permissions);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return $role;
     }
@@ -74,5 +98,6 @@ class RoleAndPermissionRepository implements RoleAndPermissionInterface
     public static function delete(int $id): void
     {
         Role::findOrFail($id)->delete();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

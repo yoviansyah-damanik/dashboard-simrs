@@ -1,6 +1,6 @@
 # Dashboard SIMRS
 
-[![Latest Release](https://img.shields.io/badge/version-v2.11.0-10b981?style=for-the-badge&logo=git&logoColor=white)](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.11.0)
+[![Latest Release](https://img.shields.io/badge/version-v2.14.0-10b981?style=for-the-badge&logo=git&logoColor=white)](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.14.0)
 [![GitHub Release](https://img.shields.io/github/v/release/yoviansyah-damanik/dashboard-simrs?style=for-the-badge&color=2563eb)](https://github.com/yoviansyah-damanik/dashboard-simrs/releases)
 [![Laravel Version](https://img.shields.io/badge/Laravel-11.x-f43f5e?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
 [![Livewire Version](https://img.shields.io/badge/Livewire-3.x-fb7185?style=for-the-badge&logo=livewire&logoColor=white)](https://livewire.laravel.com)
@@ -81,6 +81,9 @@ Dashboard SIMRS menerapkan prinsip **[Semantic Versioning 2.0.0](https://semver.
 
 | Versi | Tanggal | Tipe Rilis | Sorotan Pembaruan | Rilis GitHub |
 |:---:|:---:|:---:|---|:---:|
+| **`v2.14.0`** | 2026-12-01 | `Minor Release` | Implementasi Role 3 Level & Sinkronisasi Katalog Master Role SSO (`/oauth/roles` M2M JWT RS256 + Pemetaan Spatie RBAC) | [Release v2.14.0](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.14.0) |
+| **`v2.13.0`** | 2026-12-01 | `Minor Release` | Integrasi Login Single Sign-On (SSO) OAuth-RS / OIDC (PKCE S256, JWT RS256 JWKS, & Back-Channel Logout) | [Release v2.13.0](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.13.0) |
+| **`v2.12.0`** | 2026-12-01 | `Minor Release` | Redesain & Perbaikan Fungsional Manajemen Pengguna (`/manajemen-pengguna`) serta Peran & Hak Akses (`/hak-akses`) | [Release v2.12.0](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.12.0) |
 | **`v2.11.0`** | 2026-12-01 | `Minor Release` | Redesain `/ralan` & Grafik `/pendaftaran/rekap`, Modal Detail & Sampel `/laboratorium`, & Halaman Nilai Kritis Lab (`/laboratorium/nilai-kritis`) | [Release v2.11.0](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.11.0) |
 | **`v2.10.0`** | 2026-12-01 | `Minor Release` | Redesain 5 Halaman Inti (`/pasien/rekap`, `/pendaftaran`, `/pendaftaran/rekap`, `/ranap`, `/laboratorium`) + Dark Mode penuh | [Release v2.10.0](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.10.0) |
 | **`v2.9.0`** | 2026-12-01 | `Minor Release` | Redesain Total Halaman Data Master Pasien (`/pasien`): KPI Eksekutif, Smart Filter, Sorting, & Mode Sensor Privasi | [Release v2.9.0](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.9.0) |

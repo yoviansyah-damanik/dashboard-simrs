@@ -3,10 +3,10 @@
 namespace App\Livewire\Users;
 
 use App\Models\User;
-use Livewire\Component;
-use Livewire\Attributes\On;
 use App\Repository\UserRepository;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\On;
+use Livewire\Component;
 
 class Delete extends Component
 {
@@ -16,26 +16,34 @@ class Delete extends Component
     public ?string $name = null;
 
     #[On('setUserToDelete')]
-    public function setUserToDelete(string $id)
+    public function setUserToDelete(string $id): void
     {
         $user = User::find($id);
 
         if ($user) {
-            $this->userId = $user->id;
+            $this->userId = (string) $user->id;
             $this->name = $user->name;
         }
     }
 
-    public function delete()
+    public function delete(): void
     {
+        if (!$this->userId) {
+            return;
+        }
+
+        // Cegah pengguna menghapus akunnya sendiri yang sedang login
+        if ((string) auth()->id() === (string) $this->userId) {
+            $this->alert('error', 'Anda tidak dapat menghapus akun yang sedang digunakan untuk login.');
+            return;
+        }
+
         try {
             UserRepository::delete($this->userId);
 
             $this->alert('success', 'Berhasil menghapus pengguna.');
             $this->dispatch('refreshUsers');
             $this->dispatch('toggle-delete-user-modal');
-        } catch (\Exception $e) {
-            $this->alert('error', $e->getMessage());
         } catch (\Throwable $e) {
             $this->alert('error', $e->getMessage());
         }

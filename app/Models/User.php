@@ -11,6 +11,7 @@ use Spatie\Permission\Traits\HasRoles;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
@@ -24,6 +25,8 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
+        'sso_id',
+        'simrs_id',
         'username',
         'name',
         'email',
@@ -98,5 +101,29 @@ class User extends Authenticatable
     public function histories(): HasMany
     {
         return $this->hasMany(UserHistory::class);
+    }
+
+    /**
+     * Relasi peran 3 level dari katalog SSO (oauth-rs).
+     */
+    public function ssoRoles(): BelongsToMany
+    {
+        return $this->belongsToMany(SsoRole::class, 'sso_role_user', 'user_id', 'sso_role_id')
+            ->withTimestamps()
+            ->orderBy('sso_roles.level');
+    }
+
+    /**
+     * Memeriksa apakah pengguna memiliki role SSO tertentu berdasarkan (level, code).
+     */
+    public function hasSsoRole(int $level, string $code): bool
+    {
+        $normalizedCode = strtoupper(trim($code));
+
+        return $this->ssoRoles()
+            ->where('sso_roles.level', $level)
+            ->where('sso_roles.code', $normalizedCode)
+            ->where('sso_roles.is_active', true)
+            ->exists();
     }
 }

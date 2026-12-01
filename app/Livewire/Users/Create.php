@@ -3,12 +3,13 @@
 namespace App\Livewire\Users;
 
 use App\Models\User;
-use Livewire\Component;
-use Livewire\Attributes\On;
 use App\Repository\UserRepository;
-use Spatie\Permission\Models\Role;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\On;
+use Livewire\Component;
+use Spatie\Permission\Models\Role;
 
 class Create extends Component
 {
@@ -25,9 +26,15 @@ class Create extends Component
 
     public array $roles = [];
 
-    public function mount()
+    public function mount(): void
     {
-        $this->roles = Role::get()
+        $this->loadRoles();
+    }
+
+    private function loadRoles(): void
+    {
+        $this->roles = Role::orderBy('name')
+            ->get()
             ->map(fn($item) => ['title' => $item->name, 'value' => $item->name])
             ->toArray();
     }
@@ -36,8 +43,9 @@ class Create extends Component
      * Menyiapkan form untuk mode tambah (tanpa $id) atau ubah (dengan $id) pengguna.
      */
     #[On('setUserForm')]
-    public function setUserForm(?string $id = null)
+    public function setUserForm(?string $id = null): void
     {
+        $this->loadRoles();
         $this->resetValidation();
         $this->reset(['userId', 'username', 'name', 'email', 'as', 'password', 'role']);
 
@@ -45,13 +53,16 @@ class Create extends Component
             $user = User::with('roles')->find($id);
 
             if ($user) {
-                $this->userId = $user->id;
-                $this->username = $user->username;
-                $this->name = $user->name;
-                $this->email = $user->email;
-                $this->as = $user->as;
-                $this->role = $user->roleName;
+                $this->userId = (string) $user->id;
+                $this->username = (string) $user->username;
+                $this->name = (string) $user->name;
+                $this->email = (string) ($user->email ?? '');
+                $this->as = (string) ($user->as ?? '');
+                $this->role = (string) ($user->roles->first()?->name ?? ($this->roles[0]['value'] ?? ''));
             }
+        } else {
+            // Pilih peran pertama secara default agar select selalu tersinkron
+            $this->role = (string) ($this->roles[0]['value'] ?? '');
         }
     }
 
@@ -63,14 +74,14 @@ class Create extends Component
     private function rules(): array
     {
         return [
-            'username' => 'required|string|max:20|unique:users,username,' . $this->userId,
-            'name' => 'required|string|max:45',
-            'email' => 'required|email:dns|unique:users,email,' . $this->userId,
-            'as' => 'required|string|max:45',
+            'username' => ['required', 'string', 'max:30', Rule::unique('users', 'username')->ignore($this->userId)],
+            'name' => ['required', 'string', 'max:60'],
+            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($this->userId)],
+            'as' => ['required', 'string', 'max:60'],
             'password' => $this->userId
-                ? 'nullable|' . Password::min(8)->mixedCase()->numbers()
+                ? ['nullable', Password::min(8)->mixedCase()->numbers()]
                 : ['required', Password::min(8)->mixedCase()->numbers()],
-            'role' => 'required|string',
+            'role' => ['required', 'string', 'exists:roles,name'],
         ];
     }
 
@@ -86,12 +97,14 @@ class Create extends Component
         ];
     }
 
-    public function updated($attribute)
+    public function updated($attribute): void
     {
-        $this->validateOnly($attribute, $this->rules(), [], $this->attributes());
+        if (array_key_exists($attribute, $this->rules())) {
+            $this->validateOnly($attribute, $this->rules(), [], $this->attributes());
+        }
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate($this->rules(), [], $this->attributes());
 
@@ -105,11 +118,11 @@ class Create extends Component
                     'role' => $this->role,
                 ]);
 
-                if ($this->password) {
+                if ($this->password !== '') {
                     UserRepository::resetPassword($this->userId, $this->password);
                 }
 
-                $this->alert('success', 'Berhasil memperbaharui pengguna.');
+                $this->alert('success', 'Berhasil memperbaharui data pengguna.');
             } else {
                 UserRepository::create([
                     'username' => $this->username,
@@ -120,13 +133,11 @@ class Create extends Component
                     'role' => $this->role,
                 ]);
 
-                $this->alert('success', 'Berhasil menambahkan pengguna.');
+                $this->alert('success', 'Berhasil menambahkan pengguna baru.');
             }
 
             $this->dispatch('refreshUsers');
             $this->dispatch('toggle-create-user-modal');
-        } catch (\Exception $e) {
-            $this->alert('error', $e->getMessage());
         } catch (\Throwable $e) {
             $this->alert('error', $e->getMessage());
         }

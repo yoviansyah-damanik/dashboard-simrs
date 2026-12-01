@@ -2,12 +2,12 @@
 
 namespace App\Livewire\RoleAndPermissions;
 
-use Livewire\Component;
-use Livewire\Attributes\On;
-use Spatie\Permission\Models\Role;
-use Illuminate\Validation\Rule;
 use App\Repository\RoleAndPermissionRepository;
+use Illuminate\Validation\Rule;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\On;
+use Livewire\Component;
+use Spatie\Permission\Models\Role;
 
 class Form extends Component
 {
@@ -16,10 +16,11 @@ class Form extends Component
     public ?int $roleId = null;
 
     public string $name = '';
+    public string $permissionSearch = '';
     public array $permissions = [];
     public array $groupedPermissions = [];
 
-    public function mount()
+    public function mount(): void
     {
         $this->groupedPermissions = RoleAndPermissionRepository::getGroupedPermissions();
     }
@@ -28,10 +29,11 @@ class Form extends Component
      * Menyiapkan form untuk mode tambah (tanpa $id) atau ubah (dengan $id) peran.
      */
     #[On('setRoleForm')]
-    public function setRoleForm(?int $id = null)
+    public function setRoleForm(?int $id = null): void
     {
+        $this->groupedPermissions = RoleAndPermissionRepository::getGroupedPermissions();
         $this->resetValidation();
-        $this->reset(['roleId', 'name', 'permissions']);
+        $this->reset(['roleId', 'name', 'permissions', 'permissionSearch']);
 
         if ($id) {
             $role = Role::with('permissions')->find($id);
@@ -44,7 +46,7 @@ class Form extends Component
         }
     }
 
-    public function togglePermissionGroup(string $group, bool $checked)
+    public function togglePermissionGroup(string $group, bool $checked): void
     {
         $groupPermissions = $this->groupedPermissions[$group] ?? [];
 
@@ -53,6 +55,51 @@ class Form extends Component
         } else {
             $this->permissions = array_values(array_diff($this->permissions, $groupPermissions));
         }
+    }
+
+    public function selectAllPermissions(): void
+    {
+        $all = [];
+        foreach ($this->groupedPermissions as $items) {
+            foreach ($items as $perm) {
+                $all[] = $perm;
+            }
+        }
+        $this->permissions = array_values(array_unique($all));
+    }
+
+    public function clearAllPermissions(): void
+    {
+        $this->permissions = [];
+    }
+
+    public function getFilteredGroupedPermissionsProperty(): array
+    {
+        $keyword = strtolower(trim($this->permissionSearch));
+        if ($keyword === '') {
+            return $this->groupedPermissions;
+        }
+
+        $filtered = [];
+        foreach ($this->groupedPermissions as $group => $items) {
+            $matched = array_values(array_filter($items, function ($p) use ($keyword, $group) {
+                return str_contains(strtolower($p), $keyword) || str_contains(strtolower($group), $keyword);
+            }));
+            if (!empty($matched)) {
+                $filtered[$group] = $matched;
+            }
+        }
+
+        return $filtered;
+    }
+
+    public function getTotalPermissionsCountProperty(): int
+    {
+        $count = 0;
+        foreach ($this->groupedPermissions as $items) {
+            $count += count($items);
+        }
+        return $count;
     }
 
     private function rules(): array
@@ -71,30 +118,28 @@ class Form extends Component
         ];
     }
 
-    public function updated($attribute)
+    public function updated($attribute): void
     {
         if ($attribute === 'name') {
             $this->validateOnly($attribute, $this->rules(), [], $this->attributes());
         }
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate($this->rules(), [], $this->attributes());
 
         try {
             if ($this->roleId) {
                 RoleAndPermissionRepository::update($this->roleId, $this->name, $this->permissions);
-                $this->alert('success', 'Berhasil memperbaharui peran.');
+                $this->alert('success', 'Berhasil memperbaharui peran dan hak akses.');
             } else {
                 RoleAndPermissionRepository::create($this->name, $this->permissions);
-                $this->alert('success', 'Berhasil menambahkan peran.');
+                $this->alert('success', 'Berhasil menambahkan peran baru.');
             }
 
             $this->dispatch('refreshRoles');
             $this->dispatch('toggle-role-form-modal');
-        } catch (\Exception $e) {
-            $this->alert('error', $e->getMessage());
         } catch (\Throwable $e) {
             $this->alert('error', $e->getMessage());
         }
@@ -102,6 +147,9 @@ class Form extends Component
 
     public function render()
     {
-        return view('pages.role-and-permissions.form');
+        return view('pages.role-and-permissions.form', [
+            'filteredGroups' => $this->filteredGroupedPermissions,
+            'totalPermissionsCount' => $this->totalPermissionsCount,
+        ]);
     }
 }

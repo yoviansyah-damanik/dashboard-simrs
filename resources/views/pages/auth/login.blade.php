@@ -208,6 +208,15 @@ document.documentElement.classList.toggle('dark', darkMode);"
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Masukkan akun resmi SIMRS Anda.</p>
                 </div>
 
+                {{-- Notifikasi Error SSO (jika ada) --}}
+                @if (session('sso_error'))
+                    <div
+                        class="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-300 text-xs font-semibold flex items-start gap-2">
+                        <span class="icon-[solar--danger-triangle-bold-duotone] text-base shrink-0 mt-0.5"></span>
+                        <span>{{ session('sso_error') }}</span>
+                    </div>
+                @endif
+
                 {{-- Form Autentikasi Livewire --}}
                 <form wire:submit="login" class="space-y-3 sm:space-y-4">
                     {{-- Input Nama Pengguna / Username --}}
@@ -311,6 +320,27 @@ document.documentElement.classList.toggle('dark', darkMode);"
                             </span>
                         </button>
                     </div>
+
+                    {{-- Akses Masuk Melalui SSO (OAuth-RS) --}}
+                    @if (config('services.oauth_rs.enabled', true))
+                        <div class="relative flex items-center py-0.5">
+                            <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+                            <span
+                                class="flex-shrink mx-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+                                atau
+                            </span>
+                            <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+                        </div>
+
+                        <div>
+                            <a href="{{ route('sso.redirect') }}"
+                                class="w-full py-2.5 sm:py-3 px-5 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm tracking-wide text-slate-700 dark:text-slate-200 bg-white/80 hover:bg-emerald-50/80 dark:bg-slate-950/60 dark:hover:bg-emerald-950/40 border border-slate-300/90 dark:border-slate-700/80 hover:border-emerald-500/60 dark:hover:border-emerald-500/50 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-[0.99] transition-all duration-200 shadow-sm flex items-center justify-center gap-2 group">
+                                <span
+                                    class="icon-[solar--shield-keyhole-bold-duotone] text-base sm:text-lg text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform"></span>
+                                <span>Masuk dengan SSO</span>
+                            </a>
+                        </div>
+                    @endif
 
                     {{-- Informasi Versi Aplikasi & Tautan Change Log --}}
                     <div

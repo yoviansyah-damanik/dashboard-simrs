@@ -62,6 +62,8 @@ class Index extends Component
     #[Url]
     public string $tniGroup;
 
+    public bool $showFilters = false;
+
     public function mount()
     {
         $this->ageCategories = FilterHelper::getAgeCategories();
@@ -86,7 +88,7 @@ class Index extends Component
 
         $this->payType = $this->payTypes[0]['value'];
 
-        $this->types = FilterHelper::getPayTypes();
+        $this->types = FilterHelper::getTypes();
 
         $this->type = $this->types[0]['value'];
 
@@ -199,5 +201,56 @@ class Index extends Component
         return response()->streamDownload(function () use ($pdf) {
             echo $pdf->stream();
         }, 'data-rawat-jalan-' . now()->format('Y-m-d-His') . '.pdf');
+    }
+
+    public function updated($attribute): void
+    {
+        if ($attribute !== 'showFilters') {
+            $this->resetPage();
+        }
+    }
+
+    public function setQuickDate(string $preset): void
+    {
+        match ($preset) {
+            'today' => [$this->startDate = Carbon::today()->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            '7_days' => [$this->startDate = Carbon::today()->subDays(6)->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            '30_days' => [$this->startDate = Carbon::today()->subDays(29)->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            'this_month' => [$this->startDate = Carbon::now()->startOfMonth()->format('Y-m-d'), $this->endDate = Carbon::today()->format('Y-m-d')],
+            default => null,
+        };
+        $this->resetPage();
+    }
+
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->startDate = Carbon::now()->format('Y-m-d');
+        $this->endDate = Carbon::now()->format('Y-m-d');
+        $this->status = $this->statusGroup[0]['value'];
+        $this->gender = $this->genders[0]['value'];
+        $this->ageCategory = $this->ageCategories[0]['value'];
+        $this->type = $this->types[0]['value'];
+        $this->tniGroup = $this->tniGroups[0]['value'];
+        $this->payType = $this->payTypes[0]['value'];
+        $this->polyclinic = $this->polyclinics[0]['value'];
+        $this->doctor = $this->doctors[0]['value'];
+        $this->resetPage();
+    }
+
+    public function getActiveFilterCountProperty(): int
+    {
+        $checks = [
+            [$this->status, $this->statusGroup[0]['value'] ?? 'semua'],
+            [$this->gender, $this->genders[0]['value'] ?? 'semua'],
+            [$this->ageCategory, $this->ageCategories[0]['value'] ?? 'semua'],
+            [$this->type, $this->types[0]['value'] ?? 'semua'],
+            [$this->tniGroup, $this->tniGroups[0]['value'] ?? 'semua'],
+            [$this->payType, $this->payTypes[0]['value'] ?? 'semua'],
+            [$this->polyclinic, $this->polyclinics[0]['value'] ?? 'semua'],
+            [$this->doctor, $this->doctors[0]['value'] ?? 'semua'],
+        ];
+
+        return collect($checks)->filter(fn($c) => $c[0] && $c[0] !== $c[1])->count();
     }
 }

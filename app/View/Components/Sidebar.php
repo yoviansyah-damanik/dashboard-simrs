@@ -232,6 +232,12 @@ class Sidebar extends Component
                                     'href' => route('laboratory.recap'),
                                     'isActive' => request()->routeIs('laboratory.recap'),
                                     'isShown' => auth()->user()->hasPermissionTo('laboratory recap')
+                                ],
+                                [
+                                    'title' => 'Nilai Kritis Lab',
+                                    'href' => route('laboratory.critical-values'),
+                                    'isActive' => request()->routeIs('laboratory.critical-values'),
+                                    'isShown' => auth()->user()->hasPermissionTo('laboratory show')
                                 ]
                             ]
                         ],

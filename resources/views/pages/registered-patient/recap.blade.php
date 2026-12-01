@@ -144,75 +144,229 @@
             @endforeach
         </div>
 
-        {{-- 4. TAMPILAN GRAFIK --}}
-        <div class="space-y-5" x-show="menuVisible == 'grafik'" x-cloak x-transition>
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Status Poli</h4>
-                    <livewire:registered-patient.chart chartType="pie" chartId="registeredPatientStatus" label="Status Poli" :data="$statuses" key="registeredPatientStatus" />
+        {{-- 4. TAMPILAN GRAFIK (Redesigned Modern Sectioned Layout) --}}
+        <div class="space-y-6" x-show="menuVisible == 'grafik'" x-cloak x-transition>
+            {{-- Grup A: Ringkasan Layanan & Demografi (6 Doughnut Cards) --}}
+            <div class="space-y-3">
+                <div class="flex items-center gap-2 px-1">
+                    <span class="icon-[solar--pie-chart-2-bold-duotone] text-emerald-600 dark:text-emerald-400 text-lg"></span>
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Ringkasan Layanan &amp; Demografi</h3>
                 </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Kelompok Umur</h4>
-                    <livewire:registered-patient.chart chartType="pie" chartId="registeredPatientAgeGroup" label="Kelompok Umur" :data="$ageGroup" key="registeredPatientAgeGroup" />
-                </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Jenis Kelamin</h4>
-                    <livewire:registered-patient.chart chartType="pie" chartId="registeredPatientGenders" label="Jenis Kelamin" :data="$genders" key="registeredPatientGenders" />
-                </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Status Lanjut</h4>
-                    <livewire:registered-patient.chart chartType="pie" chartId="registeredPatientAdvanceStatus" label="Status Lanjut" :data="$advanceStatusGroup" key="registeredPatientAdvanceStatus" />
-                </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Jenis Pasien</h4>
-                    <livewire:registered-patient.chart chartType="pie" chartId="registeredPatientTypes" label="Jenis Pasien" :data="$typeGroup" key="registeredPatientTypes" />
-                </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Status Mobile JKN</h4>
-                    <livewire:registered-patient.chart chartType="pie" chartId="registeredMobileJknGroup" label="Status Mobile JKN" :data="$mobileJknGroup" key="registeredMobileJknGroup" />
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Status Poli</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Baru vs Lama</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="doughnut" chartId="registeredPatientStatus" label="Status Poli" :data="$statuses" heightClass="h-56" key="registeredPatientStatus" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Status Lanjut</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Ralan vs Ranap</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="doughnut" chartId="registeredPatientAdvanceStatus" label="Status Lanjut" :data="$advanceStatusGroup" heightClass="h-56" key="registeredPatientAdvanceStatus" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Jenis Kelamin</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Demografi</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="doughnut" chartId="registeredPatientGenders" label="Jenis Kelamin" :data="$genders" heightClass="h-56" key="registeredPatientGenders" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Kelompok Umur</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Kemenkes</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="doughnut" chartId="registeredPatientAgeGroup" label="Kelompok Umur" :data="$ageGroup" heightClass="h-56" key="registeredPatientAgeGroup" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Jenis Pasien</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Umum / Dinas</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="doughnut" chartId="registeredPatientTypes" label="Jenis Pasien" :data="$typeGroup" heightClass="h-56" key="registeredPatientTypes" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Status Mobile JKN</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Antrean Online</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="doughnut" chartId="registeredMobileJknGroup" label="Status Mobile JKN" :data="$mobileJknGroup" heightClass="h-56" key="registeredMobileJknGroup" />
+                    </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Golongan TNI</h4>
-                    <livewire:registered-patient.chart chartType="pie" chartId="registeredTniGroup" label="Golongan" :data="$tniGroup" key="registeredTniGroup" />
+            {{-- Grup B: Unit Poliklinik, Dokter DPJP, Status Pelayanan & Penjamin --}}
+            <div class="space-y-3">
+                <div class="flex items-center gap-2 px-1">
+                    <span class="icon-[solar--hospital-bold-duotone] text-sky-600 dark:text-sky-400 text-lg"></span>
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Distribusi Unit, Dokter DPJP, &amp; Penjamin</h3>
                 </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm lg:col-span-3">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Satuan TNI</h4>
-                    <livewire:registered-patient.chart chartType="bar" chartId="registeredTniUnit" label="Satuan" :data="$tniUnit" key="registeredTniUnit" />
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Top Poliklinik / Unit</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Top 12</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="bar" barType="y" chartId="registeredPatientPolyclinics" label="Poliklinik" :data="$polyclinics" heightClass="h-72" key="registeredPatientPolyclinics" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Top Dokter DPJP</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Top 12</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="bar" barType="y" chartId="registeredPatientDoctors" label="DPJP" :data="$doctors" heightClass="h-72" key="registeredPatientDoctors" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Status Pelayanan</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Alur Periksa</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="bar" barType="x" chartId="registeredPatientServiceStatus" label="Status Pelayanan" :data="$serviceStatuses" heightClass="h-64" key="registeredPatientServiceStatus" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-slate-800 dark:text-white">Jenis Bayar / Penjamin</h4>
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Cara Bayar</span>
+                        </div>
+                        <livewire:registered-patient.chart chartType="bar" barType="y" chartId="registeredPatientPayTypes" label="Jenis Bayar" :data="$payTypes" heightClass="h-64" key="registeredPatientPayTypes" />
+                    </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Golongan POLRI</h4>
-                    <livewire:registered-patient.chart chartType="pie" chartId="registeredPolriGroup" label="Golongan" :data="$polriGroup" key="registeredPolriGroup" />
+            {{-- Grup C: Kedinasan TNI & POLRI --}}
+            <div class="space-y-3">
+                <div class="flex items-center gap-2 px-1">
+                    <span class="icon-[solar--shield-user-bold-duotone] text-amber-600 dark:text-amber-400 text-lg"></span>
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Analisis Kedinasan TNI &amp; POLRI</h3>
                 </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm lg:col-span-3">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Satuan POLRI</h4>
-                    <livewire:registered-patient.chart chartType="bar" chartId="registeredPolriUnit" label="Satuan" :data="$polriUnit" key="registeredPolriUnit" />
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm lg:col-span-4">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Golongan TNI</h4>
+                        <livewire:registered-patient.chart chartType="doughnut" chartId="registeredTniGroup" label="Golongan TNI" :data="$tniGroup" heightClass="h-64" key="registeredTniGroup" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm lg:col-span-8">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Top Satuan TNI</h4>
+                        <livewire:registered-patient.chart chartType="bar" barType="y" chartId="registeredTniUnit" label="Satuan TNI" :data="$tniUnit" heightClass="h-64" key="registeredTniUnit" />
+                    </div>
                 </div>
-            </div>
 
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Poliklinik</h4>
-                    <livewire:registered-patient.chart chartId="registeredPatientPolyclinics" label="Poliklinik" :data="$polyclinics" key="registeredPatientPolyclinics" />
-                </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Dokter DPJP</h4>
-                    <livewire:registered-patient.chart chartId="registeredPatientDoctors" label="DPJP" :data="$doctors" key="registeredPatientDoctors" />
-                </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Status Pelayanan</h4>
-                    <livewire:registered-patient.chart chartId="registeredPatientServiceStatus" label="Status Pelayanan" :data="$serviceStatuses" key="registeredPatientServiceStatus" />
-                </div>
-                <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Jenis Bayar / Penjamin</h4>
-                    <livewire:registered-patient.chart chartType="bar" chartId="registeredPatientPayTypes" label="Jenis Bayar" :data="$payTypes" key="registeredPatientPayTypes" />
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm lg:col-span-4">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Golongan POLRI</h4>
+                        <livewire:registered-patient.chart chartType="doughnut" chartId="registeredPolriGroup" label="Golongan POLRI" :data="$polriGroup" heightClass="h-64" key="registeredPolriGroup" />
+                    </div>
+                    <div class="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm lg:col-span-8">
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white mb-3">Top Satuan POLRI</h4>
+                        <livewire:registered-patient.chart chartType="bar" barType="y" chartId="registeredPolriUnit" label="Satuan POLRI" :data="$polriUnit" heightClass="h-64" key="registeredPolriUnit" />
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    @script
+        <script>
+            Alpine.data('registeredPatientChart', (chartId, chartType, barType, initialLabels, initialDatasets) => {
+                let instance = null;
+                let cleanupListener = null;
+
+                const safeDestroy = () => {
+                    if (instance) {
+                        try {
+                            instance.stop();
+                            instance.destroy();
+                        } catch (e) {}
+                        instance = null;
+                    }
+                };
+
+                const renderChart = (canvas, labels, datasets) => {
+                    if (!canvas || !canvas.isConnected) return;
+                    safeDestroy();
+                    const existing = Chart.getChart(canvas);
+                    if (existing) {
+                        try {
+                            existing.stop();
+                            existing.destroy();
+                        } catch (e) {}
+                    }
+
+                    const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+                    const textColor = isDark ? '#94a3b8' : '#64748b';
+                    const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+                    const isDoughnut = chartType === 'doughnut' || chartType === 'pie';
+
+                    try {
+                        instance = new Chart(canvas, {
+                            type: chartType,
+                            data: {
+                                labels: [...(labels || [])],
+                                datasets: (datasets || []).map(d => ({ ...d }))
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                animation: false,
+                                indexAxis: isDoughnut ? 'x' : barType,
+                                cutout: isDoughnut ? '60%' : undefined,
+                                plugins: {
+                                    legend: {
+                                        display: isDoughnut,
+                                        position: 'right',
+                                        labels: {
+                                            color: textColor,
+                                            usePointStyle: true,
+                                            boxWidth: 8,
+                                            padding: 10,
+                                            font: { size: 10, weight: '600' }
+                                        }
+                                    }
+                                },
+                                scales: isDoughnut ? {} : {
+                                    x: {
+                                        beginAtZero: true,
+                                        grid: { display: barType === 'y', color: gridColor },
+                                        ticks: { color: textColor, font: { size: 10 }, precision: 0 }
+                                    },
+                                    y: {
+                                        beginAtZero: true,
+                                        grid: { display: barType !== 'y', color: gridColor },
+                                        ticks: { color: textColor, font: { size: 10 }, precision: 0 }
+                                    }
+                                }
+                            }
+                        });
+                    } catch (e) {
+                        console.error(`RegisteredPatientChart error [${chartId}]:`, e);
+                    }
+                };
+
+                return {
+                    init() {
+                        this.$nextTick(() => {
+                            renderChart(this.$refs.canvas, initialLabels, initialDatasets);
+                        });
+
+                        cleanupListener = Livewire.on(`refreshChartData-${chartId}`, (eventData) => {
+                            const payload = Array.isArray(eventData) ? eventData[0] : eventData;
+                            if (!payload) return;
+                            this.$nextTick(() => {
+                                renderChart(this.$refs.canvas, payload.labels || [], payload.datasets || []);
+                            });
+                        });
+                    },
+                    destroy() {
+                        if (typeof cleanupListener === 'function') {
+                            try { cleanupListener(); } catch (e) {}
+                            cleanupListener = null;
+                        }
+                        safeDestroy();
+                    }
+                };
+            });
+        </script>
+    @endscript
 </x-content>

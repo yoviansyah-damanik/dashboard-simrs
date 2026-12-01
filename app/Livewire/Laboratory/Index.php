@@ -39,6 +39,9 @@ class Index extends Component
     public array $kategoriList;
     public array $limits;
 
+    public bool $showDetailModal = false;
+    public ?array $selectedDetail = null;
+
     public function mount(): void
     {
         if (!isset($this->startDate))
@@ -75,9 +78,23 @@ class Index extends Component
         return view('pages.laboratory.index', compact('records'));
     }
 
-    public function updated(): void
+    public function updated($attribute): void
     {
-        $this->resetPage();
+        if (!in_array($attribute, ['showDetailModal', 'selectedDetail'])) {
+            $this->resetPage();
+        }
+    }
+
+    public function openDetail(string $noRawat, string $kdJenisPrw, string $tglPeriksa, string $jam): void
+    {
+        $this->selectedDetail = LaboratoryRepository::getExamDetail($noRawat, $kdJenisPrw, $tglPeriksa, $jam);
+        $this->showDetailModal = true;
+    }
+
+    public function closeDetail(): void
+    {
+        $this->showDetailModal = false;
+        $this->selectedDetail = null;
     }
 
     public function setQuickDate(string $preset): void

@@ -139,6 +139,9 @@ Route::middleware('auth')
                 Route::get('/rekap', \App\Livewire\Laboratory\Recap::class)
                     ->middleware('permission:laboratory recap')
                     ->name('.recap');
+                Route::get('/nilai-kritis', \App\Livewire\Laboratory\CriticalValues::class)
+                    ->middleware('permission:laboratory show')
+                    ->name('.critical-values');
             });
 
         Route::prefix('radiologi')

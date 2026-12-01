@@ -145,12 +145,15 @@
 
             <!-- Baris 4-Kartu KPI Rinci -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div class="bg-white dark:bg-boxdark p-4 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col items-center text-center group hover:border-sky-500 transition-all">
-                    <span class="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Rawat Jalan</span>
-                    <h4 class="text-2xl font-black text-sky-600 dark:text-sky-400">
+                <div class="bg-white dark:bg-slate-900/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col items-center text-center group hover:border-sky-500 transition-all">
+                    <span class="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Rawat Jalan</span>
+                    <h4 class="text-2xl font-black text-sky-600 dark:text-sky-400 tabular-nums">
                         {{ number_format($this->summary['status']['ralan']) }}
                     </h4>
-                    <span class="text-[10px] text-gray-400 font-semibold mt-1">Poli & IGD</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold mt-1">
+                        Poli: <strong>{{ number_format($this->summary['status']['ralan_poli'] ?? 0) }}</strong> &bull;
+                        IGD: <strong>{{ number_format($this->summary['status']['ralan_igd'] ?? 0) }}</strong>
+                    </span>
                 </div>
                 <div class="bg-white dark:bg-boxdark p-4 rounded-2xl border border-stroke dark:border-strokedark shadow-sm flex flex-col items-center text-center group hover:border-violet-500 transition-all">
                     <span class="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Rawat Inap</span>
@@ -172,6 +175,73 @@
                         {{ number_format(count($this->summary['top_dokter'])) }}
                     </h4>
                     <span class="text-[10px] text-gray-400 font-semibold mt-1">DPJP / Perujuk Aktif</span>
+                </div>
+            </div>
+
+            {{-- Panel Analitik Data Sampel & Turnaround Time (TAT) Laboratorium --}}
+            @php
+                $smpStats = $this->summary['sample_stats'] ?? [];
+            @endphp
+            <div class="p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                            <span class="icon-[solar--stopwatch-bold-duotone] text-xl"></span>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-white">Rekapitulasi Data Sampel &amp; Turnaround Time (TAT)</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Monitoring alur order permintaan lab &rarr; pengambilan sampel &rarr; verifikasi hasil</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('laboratory.critical-values') }}"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white transition">
+                        <span class="icon-[solar--danger-triangle-bold-duotone] text-sm"></span>
+                        <span>Buka Nilai Kritis</span>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Total Permintaan</p>
+                        <p class="text-xl font-black text-slate-800 dark:text-white mt-1 tabular-nums">{{ number_format($smpStats['total_permintaan'] ?? 0) }}</p>
+                        <p class="text-[10px] text-slate-400 mt-1">Order <code>permintaan_lab</code></p>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Sampel Diambil</p>
+                        <p class="text-xl font-black text-sky-600 dark:text-sky-400 mt-1 tabular-nums">{{ number_format($smpStats['sampel_diambil'] ?? 0) }}</p>
+                        <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1.5 overflow-hidden">
+                            <div class="h-full bg-sky-500 rounded-full" style="width: {{ $smpStats['persen_sampel'] ?? 0 }}%"></div>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-1">{{ $smpStats['persen_sampel'] ?? 0 }}% (Tunggu: {{ number_format($smpStats['menunggu_sampel'] ?? 0) }})</p>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Hasil Selesai</p>
+                        <p class="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ number_format($smpStats['hasil_selesai'] ?? 0) }}</p>
+                        <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1.5 overflow-hidden">
+                            <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $smpStats['persen_selesai'] ?? 0 }}%"></div>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-1">{{ $smpStats['persen_selesai'] ?? 0 }}% (Proses: {{ number_format($smpStats['menunggu_hasil'] ?? 0) }})</p>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">TAT Order &rarr; Sampel</p>
+                        <p class="text-xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">{{ number_format($smpStats['avg_tat_sampel'] ?? 0, 1) }} <span class="text-xs font-bold text-slate-400">mnt</span></p>
+                        <p class="text-[10px] text-slate-400 mt-1">Rata-rata ambil sampel</p>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">TAT Sampel &rarr; Hasil</p>
+                        <p class="text-xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{{ number_format($smpStats['avg_tat_hasil'] ?? 0, 1) }} <span class="text-xs font-bold text-slate-400">mnt</span></p>
+                        <p class="text-[10px] text-slate-400 mt-1">Rata-rata proses analisis</p>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                        <p class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Total TAT Rata-rata</p>
+                        <p class="text-xl font-black text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">{{ number_format($smpStats['avg_tat_total'] ?? 0, 1) }} <span class="text-xs font-bold text-emerald-500">mnt</span></p>
+                        <p class="text-[10px] text-emerald-700/80 dark:text-emerald-400/80 mt-1">Order &rarr; Hasil Selesai</p>
+                    </div>
                 </div>
             </div>
         </div>

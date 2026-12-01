@@ -1,5 +1,19 @@
 [
     {
+        "version": "2.11.0",
+        "date": "2026-12-01",
+        "title": "Minor Release: Redesain /ralan & Grafik /pendaftaran/rekap, Modal Detail & Sampel Lab, serta Halaman Nilai Kritis Laboratorium",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Redesain halaman Data Rawat Jalan (/ralan) dan kartu outpatient-item dengan header eksekutif, pintasan tanggal cepat, panel Filter Lanjutan yang dapat dilipat, tombol Reset, perbaikan filter Jenis Pasien, dan dukungan Dark Mode penuh.",
+            "Redesain tampilan mode Grafik pada Rekap Pendaftaran (/pendaftaran/rekap?mode=grafik) dengan 3 seksi terstruktur, palet warna modern terkurasi, grafik batang horizontal Top 12, serta optimasi Chart.js anti-error.",
+            "Penambahan modal interaktif (!mt-0) pada halaman Pemeriksaan Laboratorium (/laboratorium) untuk menampilkan detail lengkap hasil pemeriksaan (detail_periksa_lab + template_laboratorium), flag normal/abnormal, serta tracking sampel & Turnaround Time (permintaan_lab).",
+            "Peningkatan halaman Rekap Laboratorium (/laboratorium/rekap) dengan panel Analitik Data Sampel & Turnaround Time (TAT: Permintaan -> Sampel -> Hasil) serta pemisahan eksplisit Ralan Poli dan IGD.",
+            "Penambahan halaman baru Monitoring Nilai Kritis Laboratorium (/laboratorium/nilai-kritis) beserta menu sidebar, 4 kartu KPI, Top 8 parameter nilai kritis terbanyak, modal detail hasil, dan Cetak PDF Data Resmi (DomPDF) bertanda tangan Koordinator Unit SIMRS."
+        ]
+    },
+    {
         "version": "2.10.0",
         "date": "2026-12-01",
         "title": "Minor Release: Redesain 5 Halaman Operasional Inti (/pasien/rekap, /pendaftaran, /pendaftaran/rekap, /ranap, /laboratorium)",

@@ -1,5 +1,20 @@
 [
     {
+        "version": "2.9.0",
+        "date": "2026-12-01",
+        "title": "Minor Release: Redesain Total Halaman Data Master Pasien (/pasien) dengan KPI Eksekutif, Smart Filter, & Mode Privasi",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Redesain total halaman Data Master Pasien (/pasien) dengan tampilan modern, responsif, dan dukungan Dark Mode penuh.",
+            "Penambahan 4 kartu KPI eksekutif master pasien (di-cache 5 menit): Total Master Pasien, Pasien Baru Bulan Ini, Komposisi Gender (Laki-laki vs Perempuan), serta Kedinasan TNI/POLRI & Cakupan BPJS.",
+            "Implementasi Smart Search & Panel Filter Lanjutan yang dapat dilipat lengkap dengan Active Filter Chips yang dapat dihapus individual, tombol Reset Filter, perbaikan duplikasi dropdown Golongan TNI, serta auto-reset paginasi.",
+            "Penambahan fitur Sorting multi-kolom (No. RM, Nama Pasien, Tanggal Lahir, Tanggal Daftar) dan tampilan tabel informatif dengan avatar inisial berbasis gender serta badge penjamin & kedinasan.",
+            "Penambahan tombol toggle Mode Sensor Privasi yang menyamarkan No. RM, Nama Pasien, dan NIK secara konsisten pada layar, ekspor CSV, serta Cetak PDF Data Resmi (DomPDF).",
+            "Pembaruan template Cetak PDF Data Pasien (patient-pdf) berformat landscape A4 formal lengkap dengan info filter aktif, status privasi, kop RS, dan tanda tangan Koordinator Unit SIMRS."
+        ]
+    },
+    {
         "version": "2.8.0",
         "date": "2026-12-01",
         "title": "Minor Release: Analitik Efisiensi Durasi, Heatmap Jadwal, & Finansial Kamar Bedah (Operasi Tahap 2)",

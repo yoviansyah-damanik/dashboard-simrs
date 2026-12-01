@@ -21,6 +21,8 @@ use App\Helpers\SirsHelper;
 use App\Models\PersonResponsibility;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 interface PatientInterface
 {
@@ -262,8 +264,20 @@ class PatientRepository implements PatientInterface
         ?string $payType = null,
         ?string $tniGroup = null,
         ?string $tniUnit = null,
-        ?string $polriGroup = null
+        ?string $polriGroup = null,
+        string $sortBy = Patient::NO_REKAM_MEDIS,
+        string $sortDir = 'asc'
     ): LengthAwarePaginator | \Illuminate\Support\Collection | array {
+        $allowedSorts = [
+            Patient::NO_REKAM_MEDIS,
+            Patient::NAMA_PASIEN,
+            Patient::TANGGAL_LAHIR,
+            Patient::TGL_DAFTAR,
+        ];
+        $orderCol = in_array($sortBy, $allowedSorts, true) ? $sortBy : Patient::NO_REKAM_MEDIS;
+        $orderDir = strtolower($sortDir) === 'desc' ? 'desc' : 'asc';
+        $trimmedSearch = trim((string) $search);
+
         $result = Patient::with([
             ...collect((new static)->relations())->keys()->toArray()
         ])
@@ -316,9 +330,12 @@ class PatientRepository implements PatientInterface
                 fn($q) =>
                 $q->whereHas('polri', fn($q) => $q->where(Polri::GOLONGAN, $polriGroup))
             )
-            ->orderBy(Patient::NO_REKAM_MEDIS, 'ASC')
-            ->orderBy(Patient::NAMA_PASIEN, 'ASC')
-            ->whereAny([Patient::NO_REKAM_MEDIS, Patient::NAMA_PASIEN, Patient::NIK, Patient::NOKA], 'like', $search . "%")
+            ->when($trimmedSearch !== '', function ($q) use ($trimmedSearch) {
+                $pattern = mb_strlen($trimmedSearch) >= 3 ? '%' . $trimmedSearch . '%' : $trimmedSearch . '%';
+                $q->whereAny([Patient::NO_REKAM_MEDIS, Patient::NAMA_PASIEN, Patient::NIK, Patient::NOKA], 'like', $pattern);
+            })
+            ->orderBy($orderCol, $orderDir)
+            ->when($orderCol !== Patient::NO_REKAM_MEDIS, fn($q) => $q->orderBy(Patient::NO_REKAM_MEDIS, 'asc'))
             ->when($limit > 0, fn($q) => $q->paginate($limit), fn($q) => $q->get());
 
 
@@ -405,5 +422,50 @@ class PatientRepository implements PatientInterface
                         ->first()['count']
                 )
         );
+    }
+
+    /**
+     * Ringkasan KPI eksekutif master data pasien (di-cache 5 menit agar akses halaman cepat).
+     */
+    public static function getSummaryStats(): array
+    {
+        return Cache::remember('patient_master_summary_stats', 300, function () {
+            $db = DB::connection('simrs');
+            $monthStart = now()->startOfMonth()->format('Y-m-d');
+            $monthEnd = now()->endOfMonth()->format('Y-m-d');
+
+            $base = $db->table('pasien')
+                ->selectRaw("
+                    COUNT(*) as total,
+                    SUM(CASE WHEN jk = 'L' THEN 1 ELSE 0 END) as laki_laki,
+                    SUM(CASE WHEN jk = 'P' THEN 1 ELSE 0 END) as perempuan,
+                    SUM(CASE WHEN tgl_daftar BETWEEN ? AND ? THEN 1 ELSE 0 END) as baru_bulan_ini,
+                    SUM(CASE WHEN no_peserta IS NOT NULL AND TRIM(no_peserta) NOT IN ('', '-', '0') THEN 1 ELSE 0 END) as dengan_bpjs
+                ", [$monthStart, $monthEnd])
+                ->first();
+
+            $totalTni = (int) $db->table('pasien_tni')->count();
+            $totalPolri = (int) $db->table('pasien_polri')->count();
+
+            $total = (int) ($base->total ?? 0);
+            $laki = (int) ($base->laki_laki ?? 0);
+            $perempuan = (int) ($base->perempuan ?? 0);
+            $denganBpjs = (int) ($base->dengan_bpjs ?? 0);
+            $totalUmum = max(0, $total - $totalTni - $totalPolri);
+
+            return [
+                'total' => $total,
+                'laki_laki' => $laki,
+                'perempuan' => $perempuan,
+                'pct_laki' => $total > 0 ? round(($laki / $total) * 100, 1) : 0,
+                'pct_perempuan' => $total > 0 ? round(($perempuan / $total) * 100, 1) : 0,
+                'baru_bulan_ini' => (int) ($base->baru_bulan_ini ?? 0),
+                'total_tni' => $totalTni,
+                'total_polri' => $totalPolri,
+                'total_umum' => $totalUmum,
+                'dengan_bpjs' => $denganBpjs,
+                'pct_bpjs' => $total > 0 ? round(($denganBpjs / $total) * 100, 1) : 0,
+            ];
+        });
     }
 }

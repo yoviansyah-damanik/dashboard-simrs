@@ -13,6 +13,10 @@
         $operators = $analytics['operators'];
         $anesthesiaDoctors = $analytics['anesthesia']['doctors'];
         $anesthesiaTypes = $analytics['anesthesia']['types'];
+
+        $durationComp = $analytics['durationComparison'];
+        $heatmap = $analytics['heatmap'];
+        $financial = $analytics['financial'];
     @endphp
 
     <div class="space-y-5">
@@ -21,17 +25,22 @@
             <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
                 <!-- Sisi Kiri: Switcher Tampilan & Pencarian Paket -->
                 <div class="flex flex-wrap items-center gap-3">
-                    <!-- Pill Switcher (Tabel / Analitik & Grafik) -->
-                    <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl shrink-0">
+                    <!-- Pill Switcher (Tabel / Analitik & Grafik / Efisiensi & Finansial) -->
+                    <div class="inline-flex flex-wrap p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl shrink-0">
                         <button type="button" wire:click="$set('mainView', 'list')"
-                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer {{ $mainView === 'list' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer {{ $mainView === 'list' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
                             <span class="icon-[solar--list-bold-duotone] text-base"></span>
                             <span>Tabel Paket</span>
                         </button>
                         <button type="button" wire:click="$set('mainView', 'chart')"
-                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer {{ $mainView === 'chart' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer {{ $mainView === 'chart' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
                             <span class="icon-[solar--chart-bold-duotone] text-base"></span>
                             <span>Analitik & Grafik</span>
+                        </button>
+                        <button type="button" wire:click="$set('mainView', 'efficiency')"
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer {{ $mainView === 'efficiency' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
+                            <span class="icon-[solar--wallet-money-bold-duotone] text-base"></span>
+                            <span>Efisiensi & Finansial</span>
                         </button>
                     </div>
 
@@ -301,7 +310,7 @@
                     </table>
                 </div>
             </div>
-        @else
+        @elseif ($mainView === 'chart')
             <!-- Tampilan Analitik & Visualisasi Komprehensif Operasi -->
             <div x-data="operationAnalyticsCharts(@js($chartData))" wire:key="operation-analytics-charts-container" wire:ignore.self class="space-y-5">
 
@@ -564,6 +573,282 @@
                     </div>
                 </div>
             </div>
+        @elseif ($mainView === 'efficiency')
+            <!-- TAHAP 2: Efisiensi Waktu (Durasi & Heatmap) & Analitik Finansial Kamar Bedah -->
+            <div x-data="operationAnalyticsCharts(@js($chartData))" wire:key="operation-efficiency-charts-container" wire:ignore.self class="space-y-5">
+
+                <!-- Mini KPI Banner Tahap 2 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                    <div class="p-4 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 dark:from-emerald-500/15 dark:to-slate-900 rounded-2xl border border-emerald-500/20 shadow-sm">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Total Pendapatan OK</p>
+                        <h4 class="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
+                            Rp {{ number_format($financial['summary']['total_revenue'], 0, ',', '.') }}
+                        </h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                            Rata-rata: <strong>Rp {{ number_format($financial['summary']['avg_revenue'], 0, ',', '.') }}</strong> / tindakan
+                        </p>
+                    </div>
+
+                    <div class="p-4 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ketepatan Waktu (On-Time)</p>
+                        <h4 class="text-xl sm:text-2xl font-black text-sky-600 dark:text-sky-400 mt-1 tabular-nums">
+                            {{ number_format($durationComp['summary']['ontime_rate'], 1) }}%
+                        </h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                            Dari <strong>{{ number_format($durationComp['summary']['total_sample']) }}</strong> sampel durasi valid
+                        </p>
+                    </div>
+
+                    <div class="p-4 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Overrun Rate (Melebihi Jadwal)</p>
+                        <h4 class="text-xl sm:text-2xl font-black {{ $durationComp['summary']['overrun_rate'] > 30 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400' }} mt-1 tabular-nums">
+                            {{ number_format($durationComp['summary']['overrun_rate'], 1) }}%
+                        </h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                            Selisih rata-rata: <strong>{{ $durationComp['summary']['variance'] >= 0 ? '+' : '' }}{{ $durationComp['summary']['variance'] }} mnt</strong>
+                        </p>
+                    </div>
+
+                    <div class="p-4 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Slot Terpadat (Heatmap)</p>
+                        <h4 class="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+                            {{ $heatmap['peak_slot'] }}
+                        </h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                            Hari tersibuk: <strong>{{ $heatmap['busiest_day'] }}</strong> ({{ number_format($heatmap['busiest_day_count']) }} jadwal)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- BARIS 1: Durasi Rencana vs Aktual + Heatmap Hari x Jam Sibuk -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                    <!-- Durasi Rencana vs Aktual -->
+                    <div class="xl:col-span-5 bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                                    <span class="icon-[solar--stopwatch-play-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Durasi Rencana vs Aktual (Menit)</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Komparasi estimasi booking vs realisasi laporan per kategori</p>
+                                </div>
+                            </div>
+                            <div class="relative h-56 w-full mb-4" wire:ignore>
+                                <canvas x-ref="durationComparisonCanvas" class="w-full h-full"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-800 pt-3">
+                            <table class="w-full text-xs">
+                                <thead>
+                                    <tr class="text-[10px] font-bold uppercase text-slate-400">
+                                        <th class="py-1.5 text-left">Kategori</th>
+                                        <th class="py-1.5 text-center">Rencana</th>
+                                        <th class="py-1.5 text-center">Aktual</th>
+                                        <th class="py-1.5 text-center">Variansi</th>
+                                        <th class="py-1.5 text-right">Overrun</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                                    @forelse ($durationComp['categories'] as $dc)
+                                        <tr>
+                                            <td class="py-1.5 font-semibold text-slate-700 dark:text-slate-200">{{ $dc['kategori'] }} <span class="text-[10px] text-slate-400">({{ $dc['total_sample'] }})</span></td>
+                                            <td class="py-1.5 text-center tabular-nums text-indigo-600 dark:text-indigo-400 font-bold">{{ $dc['avg_planned'] }} m</td>
+                                            <td class="py-1.5 text-center tabular-nums text-emerald-600 dark:text-emerald-400 font-bold">{{ $dc['avg_actual'] }} m</td>
+                                            <td class="py-1.5 text-center tabular-nums font-bold {{ $dc['variance'] > 0 ? 'text-rose-500' : 'text-emerald-600' }}">
+                                                {{ $dc['variance'] > 0 ? '+' : '' }}{{ $dc['variance'] }} m
+                                            </td>
+                                            <td class="py-1.5 text-right tabular-nums font-bold text-amber-600 dark:text-amber-400">{{ $dc['overrun_rate'] }}%</td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="py-3 text-center text-slate-400">Belum ada sampel durasi valid pada periode ini.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Heatmap Hari x Jam Sibuk Kamar Bedah -->
+                    <div class="xl:col-span-7 bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                                    <span class="icon-[solar--calendar-date-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Heatmap Kepadatan Jadwal (Hari &times; Jam)</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Intensitas jadwal operasi Senin&ndash;Minggu pukul 07:00&ndash;21:00</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-semibold">
+                                <span>Sepi</span>
+                                <span class="w-3 h-3 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></span>
+                                <span class="w-3 h-3 rounded bg-emerald-200 dark:bg-emerald-900/60"></span>
+                                <span class="w-3 h-3 rounded bg-emerald-400 dark:bg-emerald-600"></span>
+                                <span class="w-3 h-3 rounded bg-emerald-600 dark:bg-emerald-500"></span>
+                                <span class="w-3 h-3 rounded bg-rose-500"></span>
+                                <span>Padat</span>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-separate border-spacing-1 text-[10px]">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left font-bold text-slate-400 uppercase px-1 py-1 w-16">Hari</th>
+                                        @foreach ($heatmap['hours'] as $h)
+                                            <th class="text-center font-bold text-slate-400 py-1">{{ $h }}</th>
+                                        @endforeach
+                                        <th class="text-right font-bold text-slate-500 dark:text-slate-300 uppercase px-1 py-1">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($heatmap['rows'] as $row)
+                                        <tr>
+                                            <td class="font-bold text-slate-700 dark:text-slate-200 px-1 py-1 whitespace-nowrap">{{ $row['day'] }}</td>
+                                            @foreach ($row['cells'] as $cell)
+                                                @php
+                                                    $cnt = $cell['count'];
+                                                    $int = $cell['intensity'];
+                                                    if ($cnt === 0) {
+                                                        $bg = 'bg-slate-100/80 dark:bg-slate-800/60 text-slate-300 dark:text-slate-600';
+                                                    } elseif ($int >= 0.8) {
+                                                        $bg = 'bg-rose-500 text-white font-black shadow-sm';
+                                                    } elseif ($int >= 0.55) {
+                                                        $bg = 'bg-emerald-600 text-white font-bold';
+                                                    } elseif ($int >= 0.3) {
+                                                        $bg = 'bg-emerald-400/90 text-white font-bold';
+                                                    } else {
+                                                        $bg = 'bg-emerald-200/80 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 font-semibold';
+                                                    }
+                                                @endphp
+                                                <td title="{{ $row['day'] }} {{ $cell['hour'] }}: {{ $cnt }} jadwal"
+                                                    class="text-center py-2 px-1 rounded-md tabular-nums transition-transform hover:scale-105 cursor-default {{ $bg }}">
+                                                    {{ $cnt > 0 ? $cnt : '·' }}
+                                                </td>
+                                            @endforeach
+                                            <td class="text-right font-black text-slate-700 dark:text-slate-200 px-1 py-1 tabular-nums">
+                                                {{ number_format($row['total']) }}
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BARIS 2: Tren Pendapatan Kamar Bedah + Komposisi Komponen Biaya -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <span class="icon-[solar--money-bag-bold-duotone] text-xl"></span>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800 dark:text-white">Tren Pendapatan Pelayanan Kamar Bedah</h4>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Akumulasi billing komponen operasi ({{ $financial['revenue_trend']['granularity'] === 'monthly' ? 'Bulanan' : 'Harian' }})
+                                </p>
+                            </div>
+                        </div>
+                        <div class="relative h-72 sm:h-80 w-full" wire:ignore>
+                            <canvas x-ref="revenueTrendCanvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="w-9 h-9 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+                                    <span class="icon-[solar--pie-chart-2-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Komposisi Komponen Biaya</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Struktur kontribusi jasa medis & sarana OK</p>
+                                </div>
+                            </div>
+                            <div class="relative h-44 w-full mb-4" wire:ignore>
+                                <canvas x-ref="costComponentsCanvas" class="w-full h-full"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3 text-xs">
+                            @foreach ($financial['components'] as $comp)
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $comp['color'] }}"></span>
+                                        <span class="text-slate-600 dark:text-slate-300 truncate">{{ $comp['label'] }}</span>
+                                    </div>
+                                    <div class="text-right shrink-0 tabular-nums">
+                                        <span class="font-bold text-slate-800 dark:text-white">Rp {{ number_format($comp['amount'], 0, ',', '.') }}</span>
+                                        <span class="text-[10px] text-slate-400 ml-1">({{ $comp['share'] }}%)</span>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BARIS 3: Pareto Top 10 Paket Penyumbang Pendapatan Terbesar -->
+                <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <span class="icon-[solar--ranking-bold-duotone] text-xl"></span>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800 dark:text-white">Pareto Top 10 Paket Operasi Penyumbang Pendapatan Terbesar</h4>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Komparasi total billing (batang) terhadap kontribusi kumulatif % (garis)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative h-72 sm:h-80 w-full mb-5" wire:ignore>
+                        <canvas x-ref="topRevenuePackagesCanvas" class="w-full h-full"></canvas>
+                    </div>
+
+                    <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-800 pt-3">
+                        <table class="w-full text-xs">
+                            <thead>
+                                <tr class="text-[10px] font-bold uppercase text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                                    <th class="py-2 text-center w-8">#</th>
+                                    <th class="py-2 text-left">Nama Paket Operasi</th>
+                                    <th class="py-2 text-center">Kategori</th>
+                                    <th class="py-2 text-center">Volume</th>
+                                    <th class="py-2 text-right">Rata-rata / Tindakan</th>
+                                    <th class="py-2 text-right">Total Pendapatan</th>
+                                    <th class="py-2 text-right">Share</th>
+                                    <th class="py-2 text-right">Kumulatif</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                                @forelse ($financial['top_packages'] as $idx => $pkg)
+                                    <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                                        <td class="py-2 text-center font-bold text-slate-400">{{ $idx + 1 }}</td>
+                                        <td class="py-2 font-bold text-slate-800 dark:text-white">{{ $pkg['nama_paket'] }}</td>
+                                        <td class="py-2 text-center">
+                                            <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">{{ $pkg['kategori'] }}</span>
+                                        </td>
+                                        <td class="py-2 text-center font-bold tabular-nums text-slate-700 dark:text-slate-200">{{ number_format($pkg['volume']) }}</td>
+                                        <td class="py-2 text-right tabular-nums text-slate-500 dark:text-slate-400">Rp {{ number_format($pkg['avg_revenue'], 0, ',', '.') }}</td>
+                                        <td class="py-2 text-right font-black tabular-nums text-emerald-600 dark:text-emerald-400">Rp {{ number_format($pkg['total_revenue'], 0, ',', '.') }}</td>
+                                        <td class="py-2 text-right font-bold tabular-nums text-slate-600 dark:text-slate-300">{{ $pkg['share'] }}%</td>
+                                        <td class="py-2 text-right font-bold tabular-nums text-indigo-600 dark:text-indigo-400">{{ $pkg['cumulative_share'] }}%</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="8" class="py-4 text-center text-slate-400">Belum ada data finansial operasi pada periode ini.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         @endif
     </div>
 
@@ -802,6 +1087,149 @@
                                             display: true,
                                             position: 'bottom',
                                             labels: { color: textColor, usePointStyle: true, boxWidth: 8, font: { size: 11 } }
+                                        }
+                                    }
+                                }
+                            });
+                        }
+
+                        // === TAHAP 2 CHARTS (Efisiensi & Finansial) ===
+                        const formatRp = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
+                        const formatRpShort = (val) => {
+                            const n = Number(val || 0);
+                            if (n >= 1e9) return 'Rp ' + (n / 1e9).toFixed(1) + 'M';
+                            if (n >= 1e6) return 'Rp ' + (n / 1e6).toFixed(0) + 'Jt';
+                            if (n >= 1e3) return 'Rp ' + (n / 1e3).toFixed(0) + 'Rb';
+                            return 'Rp ' + n;
+                        };
+
+                        // 8. Durasi Rencana vs Aktual per Kategori (Grouped Bar)
+                        if (currentData.durationComparison && this.$refs.durationComparisonCanvas) {
+                            this.createChart('durationComparison', this.$refs.durationComparisonCanvas, {
+                                type: 'bar',
+                                data: {
+                                    labels: [...(currentData.durationComparison.labels || [])],
+                                    datasets: (currentData.durationComparison.datasets || []).map(d => ({ ...d }))
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    plugins: { legend: commonLegend },
+                                    scales: {
+                                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+                                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: (v) => v + ' mnt' } }
+                                    }
+                                }
+                            });
+                        }
+
+                        // 9. Tren Pendapatan Kamar Bedah (Area Line)
+                        if (currentData.revenueTrend && this.$refs.revenueTrendCanvas) {
+                            this.createChart('revenueTrend', this.$refs.revenueTrendCanvas, {
+                                type: 'line',
+                                data: {
+                                    labels: [...(currentData.revenueTrend.labels || [])],
+                                    datasets: (currentData.revenueTrend.datasets || []).map(d => ({ ...d }))
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    interaction: { mode: 'index', intersect: false },
+                                    plugins: {
+                                        legend: { display: false },
+                                        tooltip: { callbacks: { label: (ctx) => ' Pendapatan: ' + formatRp(ctx.raw) } }
+                                    },
+                                    scales: {
+                                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+                                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: (v) => formatRpShort(v) } }
+                                    }
+                                }
+                            });
+                        }
+
+                        // 10. Komposisi Komponen Biaya (Doughnut)
+                        if (currentData.costComponents && this.$refs.costComponentsCanvas) {
+                            this.createChart('costComponents', this.$refs.costComponentsCanvas, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: [...(currentData.costComponents.labels || [])],
+                                    datasets: (currentData.costComponents.datasets || []).map(d => ({ ...d }))
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    cutout: '62%',
+                                    plugins: {
+                                        legend: { display: false },
+                                        tooltip: { callbacks: { label: (ctx) => ' ' + ctx.label + ': ' + formatRp(ctx.raw) } }
+                                    }
+                                }
+                            });
+                        }
+
+                        // 11. Pareto Top 10 Paket Penyumbang Pendapatan (Bar + Cumulative Line)
+                        if (currentData.topRevenuePackages && this.$refs.topRevenuePackagesCanvas) {
+                            const pareto = currentData.topRevenuePackages;
+                            this.createChart('topRevenuePackages', this.$refs.topRevenuePackagesCanvas, {
+                                type: 'bar',
+                                data: {
+                                    labels: (pareto.labels || []).map(l => l.length > 26 ? l.substring(0, 26) + '…' : l),
+                                    datasets: [
+                                        {
+                                            type: 'bar',
+                                            label: 'Total Pendapatan (Rp)',
+                                            data: [...(pareto.revenues || [])],
+                                            backgroundColor: '#10b981',
+                                            borderRadius: 5,
+                                            yAxisID: 'y',
+                                            order: 2,
+                                        },
+                                        {
+                                            type: 'line',
+                                            label: 'Kumulatif (%)',
+                                            data: [...(pareto.cumulative || [])],
+                                            borderColor: '#6366f1',
+                                            backgroundColor: '#6366f1',
+                                            borderWidth: 2.5,
+                                            tension: 0.25,
+                                            pointRadius: 4,
+                                            yAxisID: 'y1',
+                                            order: 1,
+                                        }
+                                    ]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    interaction: { mode: 'index', intersect: false },
+                                    plugins: {
+                                        legend: commonLegend,
+                                        tooltip: {
+                                            callbacks: {
+                                                label: (ctx) => ctx.dataset.yAxisID === 'y1'
+                                                    ? ' Kumulatif: ' + ctx.raw + '%'
+                                                    : ' Pendapatan: ' + formatRp(ctx.raw)
+                                            }
+                                        }
+                                    },
+                                    scales: {
+                                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+                                        y: {
+                                            beginAtZero: true,
+                                            position: 'left',
+                                            grid: { color: gridColor },
+                                            ticks: { color: textColor, callback: (v) => formatRpShort(v) }
+                                        },
+                                        y1: {
+                                            beginAtZero: true,
+                                            max: 100,
+                                            position: 'right',
+                                            grid: { drawOnChartArea: false },
+                                            ticks: { color: '#6366f1', callback: (v) => v + '%' }
                                         }
                                     }
                                 }

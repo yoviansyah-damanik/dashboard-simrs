@@ -1,5 +1,20 @@
 [
     {
+        "version": "2.8.0",
+        "date": "2026-12-01",
+        "title": "Minor Release: Analitik Efisiensi Durasi, Heatmap Jadwal, & Finansial Kamar Bedah (Operasi Tahap 2)",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Penambahan tab 'Efisiensi & Finansial' pada halaman Rekap & Analitik Operasi (/jadwal-operasi/rekap) sebagai pengembangan Tahap 2 pelayanan kamar bedah.",
+            "Implementasi analisis perbandingan Durasi Rencana (booking_operasi) vs Aktual (laporan_operasi) per kategori pembedahan lengkap dengan metrik On-Time Rate (%), Overrun Rate (%), dan variansi waktu (menit).",
+            "Implementasi visualisasi Heatmap Kepadatan Jadwal Kamar Bedah (Matriks Hari Senin-Minggu x Jam 07:00-21:00) beserta identifikasi slot terpadat dan hari tersibuk.",
+            "Implementasi Analitik Finansial Kamar Bedah dari rincian biaya tabel operasi: Total Pendapatan OK, Rata-rata Billing/Tindakan, Tren Pendapatan adaptif (harian/bulanan), serta Komposisi 5 Komponen Biaya (Jasa Operator, Sewa OK & Alat/Sarpras, Jasa Anestesi, Jasa Tim Bedah/Perawat, Bagian RS).",
+            "Implementasi grafik Pareto Top 10 Paket Operasi Penyumbang Pendapatan Terbesar (kombinasi batang total pendapatan dan garis kontribusi kumulatif %) beserta tabel rincian volume dan rata-rata billing.",
+            "Pembaruan template Cetak PDF Data Resmi (operation-recap-pdf) untuk menyertakan tabel Efisiensi Durasi, Komposisi Biaya Operasi, dan Top 10 Pareto Pendapatan dengan tanda tangan Koordinator Unit SIMRS."
+        ]
+    },
+    {
         "version": "2.7.0",
         "date": "2026-12-01",
         "title": "Minor Release: Visualisasi & Analitik Data Pelayanan Operasi (Kamar Bedah) + Ekspor PDF Resmi",

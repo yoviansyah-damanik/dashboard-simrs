@@ -462,4 +462,302 @@ class OperationAnalyticsRepository
             'share' => $grandTotal > 0 ? round(((int) $r->total / $grandTotal) * 100, 1) : 0,
         ])->values()->toArray();
     }
+
+    /**
+     * Tahap 2: Analisis perbandingan durasi rencana (booking_operasi) vs aktual (laporan_operasi)
+     * per kategori tindakan, termasuk Overrun Rate dan On-Time Rate.
+     */
+    public static function getDurationComparison(string $startDate, string $endDate): array
+    {
+        $db = DB::connection(self::KONEKSI);
+
+        // Hanya membandingkan pasangan jadwal dan laporan yang memiliki durasi valid (5 s/d 720 menit)
+        $rows = $db->table('booking_operasi as bo')
+            ->join('laporan_operasi as lo', 'bo.no_rawat', '=', 'lo.no_rawat')
+            ->leftJoin('paket_operasi as p', 'bo.kode_paket', '=', 'p.kode_paket')
+            ->whereBetween('bo.tanggal', [$startDate, $endDate])
+            ->whereRaw("bo.jam_mulai IS NOT NULL AND bo.jam_selesai IS NOT NULL AND bo.jam_selesai > bo.jam_mulai")
+            ->whereRaw("lo.selesaioperasi IS NOT NULL AND lo.selesaioperasi > lo.tanggal")
+            ->whereRaw("TIMESTAMPDIFF(MINUTE, CONCAT(bo.tanggal, ' ', bo.jam_mulai), CONCAT(bo.tanggal, ' ', bo.jam_selesai)) BETWEEN 5 AND 720")
+            ->whereRaw("TIMESTAMPDIFF(MINUTE, lo.tanggal, lo.selesaioperasi) BETWEEN 5 AND 720")
+            ->selectRaw("
+                COALESCE(NULLIF(p.kategori, '-'), NULLIF(p.kategori, ''), 'Lainnya') as kategori,
+                COUNT(*) as total_sample,
+                AVG(TIMESTAMPDIFF(MINUTE, CONCAT(bo.tanggal, ' ', bo.jam_mulai), CONCAT(bo.tanggal, ' ', bo.jam_selesai))) as avg_planned,
+                AVG(TIMESTAMPDIFF(MINUTE, lo.tanggal, lo.selesaioperasi)) as avg_actual,
+                SUM(
+                    CASE
+                        WHEN TIMESTAMPDIFF(MINUTE, lo.tanggal, lo.selesaioperasi) > TIMESTAMPDIFF(MINUTE, CONCAT(bo.tanggal, ' ', bo.jam_mulai), CONCAT(bo.tanggal, ' ', bo.jam_selesai))
+                        THEN 1 ELSE 0
+                    END
+                ) as overrun_count
+            ")
+            ->groupBy('kategori')
+            ->orderByDesc('total_sample')
+            ->get();
+
+        $totalSample = 0;
+        $totalOverrun = 0;
+        $weightedPlanned = 0.0;
+        $weightedActual = 0.0;
+
+        $categories = $rows->map(function ($r) use (&$totalSample, &$totalOverrun, &$weightedPlanned, &$weightedActual) {
+            $sample = (int) $r->total_sample;
+            $planned = round((float) $r->avg_planned, 1);
+            $actual = round((float) $r->avg_actual, 1);
+            $overrun = (int) $r->overrun_count;
+            $onTime = max(0, $sample - $overrun);
+
+            $totalSample += $sample;
+            $totalOverrun += $overrun;
+            $weightedPlanned += $planned * $sample;
+            $weightedActual += $actual * $sample;
+
+            return [
+                'kategori' => $r->kategori,
+                'total_sample' => $sample,
+                'avg_planned' => $planned,
+                'avg_actual' => $actual,
+                'variance' => round($actual - $planned, 1),
+                'overrun_count' => $overrun,
+                'overrun_rate' => $sample > 0 ? round(($overrun / $sample) * 100, 1) : 0,
+                'ontime_rate' => $sample > 0 ? round(($onTime / $sample) * 100, 1) : 0,
+            ];
+        })->values()->toArray();
+
+        $overallPlanned = $totalSample > 0 ? round($weightedPlanned / $totalSample, 1) : 0;
+        $overallActual = $totalSample > 0 ? round($weightedActual / $totalSample, 1) : 0;
+        $overallOverrunRate = $totalSample > 0 ? round(($totalOverrun / $totalSample) * 100, 1) : 0;
+
+        return [
+            'summary' => [
+                'total_sample' => $totalSample,
+                'avg_planned' => $overallPlanned,
+                'avg_actual' => $overallActual,
+                'variance' => round($overallActual - $overallPlanned, 1),
+                'overrun_count' => $totalOverrun,
+                'overrun_rate' => $overallOverrunRate,
+                'ontime_rate' => $totalSample > 0 ? round(100 - $overallOverrunRate, 1) : 0,
+            ],
+            'categories' => $categories,
+        ];
+    }
+
+    /**
+     * Tahap 2: Matriks Heatmap Hari (Senin-Minggu) x Jam Mulai (07:00-21:00) kamar bedah.
+     */
+    public static function getScheduleHeatmap(string $startDate, string $endDate): array
+    {
+        $db = DB::connection(self::KONEKSI);
+
+        // MySQL DAYOFWEEK: 1=Minggu, 2=Senin, ..., 7=Sabtu
+        $rows = $db->table('booking_operasi')
+            ->whereBetween('tanggal', [$startDate, $endDate])
+            ->whereNotNull('jam_mulai')
+            ->selectRaw("DAYOFWEEK(tanggal) as dow, HOUR(jam_mulai) as jam, COUNT(*) as total")
+            ->groupBy('dow', 'jam')
+            ->get();
+
+        // Urutan tampilan: Senin (2) s/d Minggu (1)
+        $dayOrder = [
+            2 => 'Senin',
+            3 => 'Selasa',
+            4 => 'Rabu',
+            5 => 'Kamis',
+            6 => 'Jumat',
+            7 => 'Sabtu',
+            1 => 'Minggu',
+        ];
+        $hours = range(7, 21);
+
+        $matrix = [];
+        $dayTotals = [];
+        foreach ($dayOrder as $dow => $dayName) {
+            $matrix[$dow] = [];
+            $dayTotals[$dow] = 0;
+            foreach ($hours as $h) {
+                $matrix[$dow][$h] = 0;
+            }
+        }
+
+        $maxCount = 0;
+        $peakSlot = '-';
+        $peakSlotCount = 0;
+
+        foreach ($rows as $r) {
+            $dow = (int) $r->dow;
+            $h = (int) $r->jam;
+            $cnt = (int) $r->total;
+            if (isset($matrix[$dow][$h])) {
+                $matrix[$dow][$h] = $cnt;
+                $dayTotals[$dow] += $cnt;
+                if ($cnt > $maxCount) {
+                    $maxCount = $cnt;
+                    $peakSlotCount = $cnt;
+                    $peakSlot = $dayOrder[$dow] . ' ' . sprintf('%02d:00', $h);
+                }
+            }
+        }
+
+        $busiestDay = '-';
+        $busiestDayCount = 0;
+        foreach ($dayOrder as $dow => $dayName) {
+            if ($dayTotals[$dow] > $busiestDayCount) {
+                $busiestDayCount = $dayTotals[$dow];
+                $busiestDay = $dayName;
+            }
+        }
+
+        $rowsFormatted = [];
+        foreach ($dayOrder as $dow => $dayName) {
+            $cells = [];
+            foreach ($hours as $h) {
+                $val = $matrix[$dow][$h];
+                $intensity = $maxCount > 0 ? round($val / $maxCount, 2) : 0;
+                $cells[] = [
+                    'hour' => sprintf('%02d:00', $h),
+                    'count' => $val,
+                    'intensity' => $intensity,
+                ];
+            }
+            $rowsFormatted[] = [
+                'day' => $dayName,
+                'total' => $dayTotals[$dow],
+                'cells' => $cells,
+            ];
+        }
+
+        return [
+            'hours' => array_map(fn($h) => sprintf('%02d', $h), $hours),
+            'rows' => $rowsFormatted,
+            'max_count' => $maxCount,
+            'peak_slot' => $peakSlot,
+            'peak_slot_count' => $peakSlotCount,
+            'busiest_day' => $busiestDay,
+            'busiest_day_count' => $busiestDayCount,
+        ];
+    }
+
+    /**
+     * Tahap 2: Analitik finansial, komposisi komponen biaya, tren pendapatan, dan Top 10 Pareto paket operasi.
+     */
+    public static function getFinancialAnalytics(string $startDate, string $endDate, int $topLimit = 10): array
+    {
+        $db = DB::connection(self::KONEKSI);
+        $startDateTime = $startDate . ' 00:00:00';
+        $endDateTime = $endDate . ' 23:59:59';
+
+        $jasaOperatorSql = "COALESCE(o.biayaoperator1,0) + COALESCE(o.biayaoperator2,0) + COALESCE(o.biayaoperator3,0)";
+        $jasaAnestesiSql = "COALESCE(o.biayadokter_anestesi,0) + COALESCE(o.biayaasisten_anestesi,0) + COALESCE(o.biayaasisten_anestesi2,0)";
+        $jasaTimLainSql = "COALESCE(o.biayaasisten_operator1,0) + COALESCE(o.biayaasisten_operator2,0) + COALESCE(o.biayaasisten_operator3,0) + COALESCE(o.biayainstrumen,0) + COALESCE(o.biayabidan,0) + COALESCE(o.biayabidan2,0) + COALESCE(o.biayabidan3,0) + COALESCE(o.biayaperawat_luar,0) + COALESCE(o.biaya_omloop,0) + COALESCE(o.biaya_omloop2,0) + COALESCE(o.biaya_omloop3,0) + COALESCE(o.biaya_omloop4,0) + COALESCE(o.biaya_omloop5,0) + COALESCE(o.biayadokter_anak,0) + COALESCE(o.biayaperawaat_resusitas,0) + COALESCE(o.biaya_dokter_pjanak,0) + COALESCE(o.biaya_dokter_umum,0)";
+        $sewaAlatSql = "COALESCE(o.biayasewaok,0) + COALESCE(o.biayaalat,0) + COALESCE(o.akomodasi,0) + COALESCE(o.biayasarpras,0)";
+        $bagianRsSql = "COALESCE(o.bagian_rs,0)";
+        $totalRowSql = "({$jasaOperatorSql} + {$jasaAnestesiSql} + {$jasaTimLainSql} + {$sewaAlatSql} + {$bagianRsSql})";
+
+        // 1. Ringkasan Komponen Biaya
+        $sumRow = $db->table('operasi as o')
+            ->whereBetween('o.tgl_operasi', [$startDateTime, $endDateTime])
+            ->selectRaw("
+                COUNT(*) as total_operasi,
+                SUM({$jasaOperatorSql}) as jasa_operator,
+                SUM({$jasaAnestesiSql}) as jasa_anestesi,
+                SUM({$jasaTimLainSql}) as jasa_tim_lain,
+                SUM({$sewaAlatSql}) as sewa_alat_sarpras,
+                SUM({$bagianRsSql}) as bagian_rs,
+                SUM({$totalRowSql}) as total_revenue
+            ")
+            ->first();
+
+        $totalOps = (int) ($sumRow->total_operasi ?? 0);
+        $totalRevenue = (float) ($sumRow->total_revenue ?? 0);
+        $avgRevenue = $totalOps > 0 ? round($totalRevenue / $totalOps, 0) : 0;
+
+        $rawComponents = [
+            ['key' => 'jasa_operator', 'label' => 'Jasa Dokter Operator', 'amount' => (float) ($sumRow->jasa_operator ?? 0), 'color' => '#10b981'],
+            ['key' => 'sewa_alat_sarpras', 'label' => 'Sewa OK, Alat & Sarpras', 'amount' => (float) ($sumRow->sewa_alat_sarpras ?? 0), 'color' => '#6366f1'],
+            ['key' => 'jasa_anestesi', 'label' => 'Jasa Tim Anestesi', 'amount' => (float) ($sumRow->jasa_anestesi ?? 0), 'color' => '#0ea5e9'],
+            ['key' => 'jasa_tim_lain', 'label' => 'Jasa Asisten & Perawat OK', 'amount' => (float) ($sumRow->jasa_tim_lain ?? 0), 'color' => '#f59e0b'],
+            ['key' => 'bagian_rs', 'label' => 'Bagian Rumah Sakit', 'amount' => (float) ($sumRow->bagian_rs ?? 0), 'color' => '#ec4899'],
+        ];
+
+        $components = array_map(function ($comp) use ($totalRevenue) {
+            $comp['share'] = $totalRevenue > 0 ? round(($comp['amount'] / $totalRevenue) * 100, 1) : 0;
+            return $comp;
+        }, $rawComponents);
+
+        // 2. Top Paket Penyumbang Pendapatan Terbesar (Pareto)
+        $topRows = $db->table('operasi as o')
+            ->leftJoin('paket_operasi as p', 'o.kode_paket', '=', 'p.kode_paket')
+            ->whereBetween('o.tgl_operasi', [$startDateTime, $endDateTime])
+            ->selectRaw("
+                o.kode_paket,
+                COALESCE(p.nm_perawatan, o.kode_paket) as nama_paket,
+                COALESCE(NULLIF(o.kategori, '-'), NULLIF(p.kategori, '-'), 'Lainnya') as kategori,
+                COUNT(*) as volume,
+                SUM({$totalRowSql}) as total_revenue
+            ")
+            ->groupBy('o.kode_paket', 'p.nm_perawatan', 'o.kategori', 'p.kategori')
+            ->orderByDesc('total_revenue')
+            ->limit($topLimit)
+            ->get();
+
+        $cumulative = 0.0;
+        $topPackages = $topRows->map(function ($r) use ($totalRevenue, &$cumulative) {
+            $rev = (float) $r->total_revenue;
+            $vol = (int) $r->volume;
+            $share = $totalRevenue > 0 ? round(($rev / $totalRevenue) * 100, 1) : 0;
+            $cumulative = min(100, round($cumulative + $share, 1));
+
+            return [
+                'kode_paket' => $r->kode_paket,
+                'nama_paket' => $r->nama_paket,
+                'kategori' => $r->kategori,
+                'volume' => $vol,
+                'total_revenue' => $rev,
+                'avg_revenue' => $vol > 0 ? round($rev / $vol, 0) : 0,
+                'share' => $share,
+                'cumulative_share' => $cumulative,
+            ];
+        })->values()->toArray();
+
+        // 3. Tren Pendapatan (adaptif harian/bulanan)
+        $start = Carbon::parse($startDate);
+        $end = Carbon::parse($endDate);
+        $isMonthly = $start->diffInDays($end) > 45;
+        $dateFormatSql = $isMonthly ? "%Y-%m" : "%Y-%m-%d";
+
+        $revMap = $db->table('operasi as o')
+            ->whereBetween('o.tgl_operasi', [$startDateTime, $endDateTime])
+            ->selectRaw("DATE_FORMAT(o.tgl_operasi, '{$dateFormatSql}') as period_key, SUM({$totalRowSql}) as revenue")
+            ->groupBy('period_key')
+            ->pluck('revenue', 'period_key')
+            ->toArray();
+
+        $trendLabels = [];
+        $trendValues = [];
+        $cursor = $isMonthly ? $start->copy()->startOfMonth() : $start->copy();
+        $endCursor = $isMonthly ? $end->copy()->startOfMonth() : $end->copy();
+
+        while ($cursor <= $endCursor) {
+            $key = $isMonthly ? $cursor->format('Y-m') : $cursor->format('Y-m-d');
+            $trendLabels[] = $isMonthly ? $cursor->translatedFormat('M Y') : $cursor->format('d M');
+            $trendValues[] = round((float) ($revMap[$key] ?? 0), 0);
+            $cursor = $isMonthly ? $cursor->addMonth() : $cursor->addDay();
+        }
+
+        return [
+            'summary' => [
+                'total_operasi' => $totalOps,
+                'total_revenue' => $totalRevenue,
+                'avg_revenue' => $avgRevenue,
+            ],
+            'components' => $components,
+            'top_packages' => $topPackages,
+            'revenue_trend' => [
+                'granularity' => $isMonthly ? 'monthly' : 'daily',
+                'labels' => $trendLabels,
+                'values' => $trendValues,
+            ],
+        ];
+    }
 }

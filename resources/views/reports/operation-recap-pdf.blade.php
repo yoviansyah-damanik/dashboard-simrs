@@ -34,6 +34,9 @@
         $operators = $analytics['operators'] ?? [];
         $anesthesiaDoctors = $analytics['anesthesia']['doctors'] ?? [];
         $anesthesiaTypes = $analytics['anesthesia']['types'] ?? [];
+        $durationComp = $analytics['durationComparison'] ?? ['summary' => [], 'categories' => []];
+        $heatmap = $analytics['heatmap'] ?? [];
+        $financial = $analytics['financial'] ?? ['summary' => [], 'components' => [], 'top_packages' => []];
         $totalPaketOps = $recapData->sum('jumlah_operasi');
     @endphp
 
@@ -233,6 +236,97 @@
             @empty
                 <tr>
                     <td colspan="9" class="text-center" style="color: #94a3b8;">Tidak ada data paket operasi untuk periode ini.</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    {{-- Bagian 4: Efisiensi Durasi (Rencana vs Aktual) & Komposisi Komponen Biaya (2 Kolom) --}}
+    <table class="two-col" style="page-break-inside: avoid;">
+        <tr>
+            <td style="width: 50%; padding-right: 8px;">
+                <div class="section-title">5. Efisiensi Durasi (Rencana vs Aktual)</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="text-left">Kategori</th>
+                            <th class="text-center">Sampel</th>
+                            <th class="text-center">Rencana (mnt)</th>
+                            <th class="text-center">Aktual (mnt)</th>
+                            <th class="text-right">Overrun</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($durationComp['categories'] as $dc)
+                            <tr>
+                                <td class="text-left"><strong>{{ $dc['kategori'] }}</strong></td>
+                                <td class="text-center">{{ number_format($dc['total_sample']) }}</td>
+                                <td class="text-center">{{ $dc['avg_planned'] }}</td>
+                                <td class="text-center">{{ $dc['avg_actual'] }}</td>
+                                <td class="text-right">{{ $dc['overrun_rate'] }}%</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center" style="color: #94a3b8;">Belum ada sampel durasi valid.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </td>
+            <td style="width: 50%; padding-left: 8px;">
+                <div class="section-title">6. Komposisi Biaya / Pendapatan Operasi (Total: Rp {{ number_format($financial['summary']['total_revenue'] ?? 0, 0, ',', '.') }})</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="text-left">Komponen Biaya</th>
+                            <th class="text-right">Nominal (Rp)</th>
+                            <th class="text-right">Share</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($financial['components'] as $comp)
+                            <tr>
+                                <td class="text-left"><strong>{{ $comp['label'] }}</strong></td>
+                                <td class="text-right">Rp {{ number_format($comp['amount'], 0, ',', '.') }}</td>
+                                <td class="text-right">{{ $comp['share'] }}%</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    {{-- Bagian 5: Top 10 Paket Penyumbang Pendapatan Terbesar (Pareto) --}}
+    <div class="section-title">7. Top 10 Paket Operasi Penyumbang Pendapatan Terbesar (Pareto)</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th class="text-center" style="width: 5%;">No</th>
+                <th class="text-left">Nama Paket Operasi</th>
+                <th class="text-center" style="width: 11%;">Kategori</th>
+                <th class="text-center" style="width: 8%;">Volume</th>
+                <th class="text-right" style="width: 15%;">Rata-rata / Tindakan</th>
+                <th class="text-right" style="width: 17%;">Total Pendapatan</th>
+                <th class="text-right" style="width: 8%;">Share</th>
+                <th class="text-right" style="width: 9%;">Kumulatif</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($financial['top_packages'] as $idx => $pkg)
+                <tr>
+                    <td class="text-center">{{ $idx + 1 }}</td>
+                    <td class="text-left"><strong>{{ $pkg['nama_paket'] }}</strong></td>
+                    <td class="text-center">{{ $pkg['kategori'] }}</td>
+                    <td class="text-center">{{ number_format($pkg['volume']) }}</td>
+                    <td class="text-right">Rp {{ number_format($pkg['avg_revenue'], 0, ',', '.') }}</td>
+                    <td class="text-right"><strong>Rp {{ number_format($pkg['total_revenue'], 0, ',', '.') }}</strong></td>
+                    <td class="text-right">{{ $pkg['share'] }}%</td>
+                    <td class="text-right">{{ $pkg['cumulative_share'] }}%</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="8" class="text-center" style="color: #94a3b8;">Belum ada data finansial operasi pada periode ini.</td>
                 </tr>
             @endforelse
         </tbody>

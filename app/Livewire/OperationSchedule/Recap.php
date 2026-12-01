@@ -29,7 +29,7 @@ class Recap extends Component
 
     public function refreshCharts()
     {
-        if ($this->mainView === 'chart') {
+        if (in_array($this->mainView, ['chart', 'efficiency'])) {
             $this->dispatch('refresh-recap-charts', charts: $this->chartData);
         }
     }
@@ -41,7 +41,7 @@ class Recap extends Component
 
     public function updatedMainView($value)
     {
-        if ($value === 'chart') {
+        if (in_array($value, ['chart', 'efficiency'])) {
             $this->refreshCharts();
         }
     }
@@ -151,7 +151,7 @@ class Recap extends Component
     }
 
     /**
-     * Agregasi analitik komprehensif kamar bedah (utilisasi ruang, tren, operator, anestesi, kepatuhan).
+     * Agregasi analitik komprehensif kamar bedah (Tahap 1 & Tahap 2: utilisasi ruang, tren, operator, anestesi, durasi, heatmap, finansial).
      */
     public function getAnalyticsProperty(): array
     {
@@ -163,6 +163,9 @@ class Recap extends Component
             'operators' => OperationAnalyticsRepository::getOperatorPerformance($this->startDate, $this->endDate, 10),
             'anesthesia' => OperationAnalyticsRepository::getAnesthesiaAnalytics($this->startDate, $this->endDate, 8),
             'realizationCategories' => OperationAnalyticsRepository::getRealizationCategoryBreakdown($this->startDate, $this->endDate),
+            'durationComparison' => OperationAnalyticsRepository::getDurationComparison($this->startDate, $this->endDate),
+            'heatmap' => OperationAnalyticsRepository::getScheduleHeatmap($this->startDate, $this->endDate),
+            'financial' => OperationAnalyticsRepository::getFinancialAnalytics($this->startDate, $this->endDate, 10),
         ];
     }
 
@@ -288,6 +291,54 @@ class Recap extends Component
                     'backgroundColor' => ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#0ea5e9', '#8b5cf6', '#db2777'],
                     'borderWidth' => 0,
                 ]],
+            ],
+            // Tahap 2: Durasi Rencana vs Aktual per Kategori
+            'durationComparison' => [
+                'labels' => collect($analytics['durationComparison']['categories'])->pluck('kategori')->toArray(),
+                'datasets' => [
+                    [
+                        'label' => 'Rata-rata Rencana (mnt)',
+                        'data' => collect($analytics['durationComparison']['categories'])->pluck('avg_planned')->toArray(),
+                        'backgroundColor' => '#6366f1',
+                        'borderRadius' => 5,
+                    ],
+                    [
+                        'label' => 'Rata-rata Aktual (mnt)',
+                        'data' => collect($analytics['durationComparison']['categories'])->pluck('avg_actual')->toArray(),
+                        'backgroundColor' => '#10b981',
+                        'borderRadius' => 5,
+                    ],
+                ],
+            ],
+            // Tahap 2: Komposisi Komponen Biaya Operasi
+            'costComponents' => [
+                'labels' => collect($analytics['financial']['components'])->pluck('label')->toArray(),
+                'datasets' => [[
+                    'data' => collect($analytics['financial']['components'])->pluck('amount')->toArray(),
+                    'backgroundColor' => collect($analytics['financial']['components'])->pluck('color')->toArray(),
+                    'borderWidth' => 0,
+                ]],
+            ],
+            // Tahap 2: Tren Pendapatan Kamar Bedah
+            'revenueTrend' => [
+                'granularity' => $analytics['financial']['revenue_trend']['granularity'],
+                'labels' => $analytics['financial']['revenue_trend']['labels'],
+                'datasets' => [[
+                    'label' => 'Total Pendapatan (Rp)',
+                    'data' => $analytics['financial']['revenue_trend']['values'],
+                    'borderColor' => '#10b981',
+                    'backgroundColor' => 'rgba(16, 185, 129, 0.14)',
+                    'borderWidth' => 2.5,
+                    'tension' => 0.35,
+                    'fill' => true,
+                    'pointRadius' => 3,
+                ]],
+            ],
+            // Tahap 2: Pareto Top 10 Paket Penyumbang Pendapatan
+            'topRevenuePackages' => [
+                'labels' => collect($analytics['financial']['top_packages'])->pluck('nama_paket')->toArray(),
+                'revenues' => collect($analytics['financial']['top_packages'])->pluck('total_revenue')->toArray(),
+                'cumulative' => collect($analytics['financial']['top_packages'])->pluck('cumulative_share')->toArray(),
             ],
         ];
     }

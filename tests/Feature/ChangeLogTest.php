@@ -26,14 +26,14 @@ class ChangeLogTest extends TestCase
     public function test_general_helper_returns_version_2_0_0_and_changelogs(): void
     {
         $current = GeneralHelper::getVersion();
-        $this->assertEquals('v2.7.0', $current['version']);
+        $this->assertEquals('v2.8.0', $current['version']);
         $this->assertIsArray($current['changeLog']);
         $this->assertNotEmpty($current['changeLog']);
 
         $all = GeneralHelper::getAllVersions();
         $this->assertIsArray($all);
-        $this->assertGreaterThanOrEqual(11, count($all));
-        $this->assertEquals('2.7.0', $all[0]['version']);
+        $this->assertGreaterThanOrEqual(12, count($all));
+        $this->assertEquals('2.8.0', $all[0]['version']);
         $this->assertEquals('minor', $all[0]['type']);
     }
 

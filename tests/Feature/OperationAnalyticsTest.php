@@ -107,4 +107,44 @@ class OperationAnalyticsTest extends TestCase
             ->call('exportPdf')
             ->assertFileDownloaded();
     }
+
+    public function test_phase_2_repository_returns_duration_heatmap_and_financial_analytics(): void
+    {
+        $start = '2026-01-01';
+        $end = '2026-12-31';
+
+        $duration = OperationAnalyticsRepository::getDurationComparison($start, $end);
+        $this->assertArrayHasKey('summary', $duration);
+        $this->assertArrayHasKey('categories', $duration);
+        $this->assertArrayHasKey('overrun_rate', $duration['summary']);
+        $this->assertArrayHasKey('ontime_rate', $duration['summary']);
+
+        $heatmap = OperationAnalyticsRepository::getScheduleHeatmap($start, $end);
+        $this->assertCount(15, $heatmap['hours']); // 07 s/d 21
+        $this->assertCount(7, $heatmap['rows']);   // Senin s/d Minggu
+        $this->assertArrayHasKey('peak_slot', $heatmap);
+        $this->assertArrayHasKey('busiest_day', $heatmap);
+
+        $financial = OperationAnalyticsRepository::getFinancialAnalytics($start, $end, 10);
+        $this->assertArrayHasKey('summary', $financial);
+        $this->assertArrayHasKey('components', $financial);
+        $this->assertArrayHasKey('top_packages', $financial);
+        $this->assertArrayHasKey('revenue_trend', $financial);
+        $this->assertCount(5, $financial['components']);
+    }
+
+    public function test_efficiency_and_financial_tab_renders_phase_2_sections(): void
+    {
+        $user = $this->createAuthorizedUser();
+
+        Livewire::actingAs($user)
+            ->test(Recap::class)
+            ->set('period', 'this_year')
+            ->set('mainView', 'efficiency')
+            ->assertSee('Total Pendapatan OK')
+            ->assertSee('Durasi Rencana vs Aktual (Menit)')
+            ->assertSee('Heatmap Kepadatan Jadwal', false)
+            ->assertSee('Komposisi Komponen Biaya')
+            ->assertSee('Pareto Top 10 Paket Operasi Penyumbang Pendapatan Terbesar');
+    }
 }

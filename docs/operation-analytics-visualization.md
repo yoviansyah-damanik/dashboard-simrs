@@ -17,8 +17,12 @@ Pengembangan modul **Rekap & Analitik Operasi** pada rute `/jadwal-operasi/rekap
    - **Kinerja Top 10 Dokter Operator**: Stacked horizontal bar chart berdasarkan kategori pembedahan (`Khusus`, `Besar`, `Sedang`, `Kecil`, `Lainnya`).
    - **Jenis & Dokter Anestesi**: Doughnut chart distribusi metode anestesi (dengan normalisasi input teks SIMRS) + peringkat beban kerja DPJP Anestesi.
    - **Top 10 Paket Operasi & Proporsi Kategori**.
-3. **Cetak PDF Data Resmi (DomPDF)**:
-   - Format landscape A4 formal lengkap dengan kop RS (`reports.partials.header`) dan tanda tangan **Koordinator Unit SIMRS** (`reports.partials.signature`).
+3. **Efisiensi Waktu & Analitik Finansial (Tab Efisiensi & Finansial — Tahap 2)**:
+   - **Durasi Rencana vs Aktual (*Planned vs Actual*)**: Grouped bar chart & tabel variansi menit, *On-Time Rate*, dan *Overrun Rate* per kategori (memfilter durasi valid 5–720 menit).
+   - **Heatmap Kepadatan Jadwal (Hari $\times$ Jam)**: Matriks visual Senin–Minggu pukul 07:00–21:00 beserta slot terpadat dan hari tersibuk.
+   - **Analitik Finansial Kamar Bedah**: Total pendapatan & rata-rata billing/operasi, tren pendapatan adaptif (harian/bulanan), komposisi 5 komponen biaya (Jasa Operator, Sewa OK & Alat/Sarpras, Jasa Anestesi, Jasa Asisten & Perawat OK, Bagian RS), serta **Pareto Top 10 Paket Penyumbang Pendapatan Terbesar**.
+4. **Cetak PDF Data Resmi (DomPDF)**:
+   - Format landscape A4 formal lengkap dengan kop RS (`reports.partials.header`), tabel operasional, efisiensi durasi, komposisi biaya, Top 10 Pareto pendapatan, dan tanda tangan **Koordinator Unit SIMRS** (`reports.partials.signature`).
 
 ## 3. Berkas Terkait
 - Repositori: `app/Repository/OperationAnalyticsRepository.php`

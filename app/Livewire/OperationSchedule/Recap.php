@@ -2,9 +2,11 @@
 
 namespace App\Livewire\OperationSchedule;
 
-use Livewire\Component;
-use Illuminate\Support\Facades\DB;
+use App\Repository\OperationAnalyticsRepository;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Livewire\Component;
 
 class Recap extends Component
 {
@@ -148,35 +150,180 @@ class Recap extends Component
             ->get();
     }
 
-    public function getChartDataProperty()
+    /**
+     * Agregasi analitik komprehensif kamar bedah (utilisasi ruang, tren, operator, anestesi, kepatuhan).
+     */
+    public function getAnalyticsProperty(): array
+    {
+        return [
+            'summary' => OperationAnalyticsRepository::getSummary($this->startDate, $this->endDate),
+            'trend' => OperationAnalyticsRepository::getVolumeTrend($this->startDate, $this->endDate),
+            'rooms' => OperationAnalyticsRepository::getRoomUtilization($this->startDate, $this->endDate),
+            'peakHours' => OperationAnalyticsRepository::getPeakHours($this->startDate, $this->endDate),
+            'operators' => OperationAnalyticsRepository::getOperatorPerformance($this->startDate, $this->endDate, 10),
+            'anesthesia' => OperationAnalyticsRepository::getAnesthesiaAnalytics($this->startDate, $this->endDate, 8),
+            'realizationCategories' => OperationAnalyticsRepository::getRealizationCategoryBreakdown($this->startDate, $this->endDate),
+        ];
+    }
+
+    /**
+     * Payload dataset Chart.js untuk seluruh visualisasi pada tab Analitik & Grafik.
+     */
+    public function getChartDataProperty(): array
     {
         $topPackages = $this->recapData->take(10);
+        $analytics = $this->analytics;
+        $trend = $analytics['trend'];
+        $rooms = collect($analytics['rooms']);
+        $peakHours = $analytics['peakHours'];
+        $operators = collect($analytics['operators']);
+        $anesthesiaTypes = collect($analytics['anesthesia']['types']);
 
         return [
+            'trend' => [
+                'granularity' => $trend['granularity'],
+                'labels' => $trend['labels'],
+                'datasets' => [
+                    [
+                        'label' => 'Realisasi Operasi',
+                        'data' => $trend['realisasi'],
+                        'borderColor' => '#10b981',
+                        'backgroundColor' => 'rgba(16, 185, 129, 0.15)',
+                        'borderWidth' => 2.5,
+                        'tension' => 0.35,
+                        'fill' => true,
+                        'pointRadius' => 3,
+                    ],
+                    [
+                        'label' => 'Booking Terjadwal',
+                        'data' => $trend['booking'],
+                        'borderColor' => '#6366f1',
+                        'backgroundColor' => 'rgba(99, 102, 241, 0.08)',
+                        'borderWidth' => 2,
+                        'borderDash' => [5, 4],
+                        'tension' => 0.35,
+                        'fill' => false,
+                        'pointRadius' => 2.5,
+                    ],
+                ],
+            ],
+            'rooms' => [
+                'labels' => $rooms->pluck('nama_ruang')->toArray(),
+                'datasets' => [
+                    [
+                        'label' => 'Jumlah Operasi',
+                        'data' => $rooms->pluck('total_operasi')->toArray(),
+                        'backgroundColor' => '#0ea5e9',
+                        'borderRadius' => 6,
+                    ],
+                ],
+            ],
+            'peakHours' => [
+                'labels' => $peakHours['labels'],
+                'datasets' => [
+                    [
+                        'label' => 'Jumlah Jadwal Mulai',
+                        'data' => $peakHours['values'],
+                        'backgroundColor' => '#f59e0b',
+                        'borderRadius' => 5,
+                    ],
+                ],
+            ],
+            'operators' => [
+                'labels' => $operators->pluck('nama_dokter')->toArray(),
+                'datasets' => [
+                    [
+                        'label' => 'Khusus',
+                        'data' => $operators->pluck('khusus')->toArray(),
+                        'backgroundColor' => '#ef4444',
+                        'borderRadius' => 3,
+                    ],
+                    [
+                        'label' => 'Besar',
+                        'data' => $operators->pluck('besar')->toArray(),
+                        'backgroundColor' => '#6366f1',
+                        'borderRadius' => 3,
+                    ],
+                    [
+                        'label' => 'Sedang',
+                        'data' => $operators->pluck('sedang')->toArray(),
+                        'backgroundColor' => '#10b981',
+                        'borderRadius' => 3,
+                    ],
+                    [
+                        'label' => 'Kecil',
+                        'data' => $operators->pluck('kecil')->toArray(),
+                        'backgroundColor' => '#f59e0b',
+                        'borderRadius' => 3,
+                    ],
+                    [
+                        'label' => 'Lainnya',
+                        'data' => $operators->pluck('lainnya')->toArray(),
+                        'backgroundColor' => '#94a3b8',
+                        'borderRadius' => 3,
+                    ],
+                ],
+            ],
+            'anesthesiaTypes' => [
+                'labels' => $anesthesiaTypes->pluck('jenis')->toArray(),
+                'datasets' => [[
+                    'data' => $anesthesiaTypes->pluck('total')->toArray(),
+                    'backgroundColor' => ['#10b981', '#6366f1', '#f59e0b', '#0ea5e9', '#ec4899', '#94a3b8'],
+                    'borderWidth' => 0,
+                ]],
+            ],
             'packages' => [
                 'labels' => $topPackages->pluck('nama_paket')->toArray(),
                 'datasets' => [[
                     'label' => 'Jumlah Operasi',
                     'data' => $topPackages->pluck('jumlah_operasi')->toArray(),
                     'backgroundColor' => '#4f46e5',
-                    'borderRadius' => 4
-                ]]
+                    'borderRadius' => 4,
+                ]],
             ],
             'category' => [
                 'labels' => $this->categoryData->pluck('kategori')->toArray(),
                 'datasets' => [[
                     'data' => $this->categoryData->pluck('jumlah')->toArray(),
                     'backgroundColor' => ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#0ea5e9', '#8b5cf6', '#db2777'],
-                    'borderWidth' => 0
-                ]]
-            ]
+                    'borderWidth' => 0,
+                ]],
+            ],
         ];
+    }
+
+    /**
+     * Ekspor laporan rekapitulasi & analitik operasi resmi dalam format PDF (DomPDF).
+     */
+    public function exportPdf()
+    {
+        set_time_limit(0);
+
+        $analytics = $this->analytics;
+        $recapData = $this->recapData;
+
+        $pdf = Pdf::loadView('reports.operation-recap-pdf', [
+            'startDate' => $this->startDate,
+            'endDate' => $this->endDate,
+            'searchPackage' => $this->searchPackage,
+            'recapData' => $recapData,
+            'analytics' => $analytics,
+            'printedAt' => now()->translatedFormat('d F Y H:i'),
+            'printedBy' => auth()->user()->name ?? 'Petugas SIMRS',
+        ])->setPaper('a4', 'landscape');
+
+        $filename = 'laporan-analitik-operasi-' . $this->startDate . '-sd-' . $this->endDate . '.pdf';
+
+        return response()->streamDownload(function () use ($pdf) {
+            echo $pdf->stream();
+        }, $filename);
     }
 
     public function render()
     {
         return view('pages.operation-schedule.recap', [
             'recapData' => $this->recapData,
+            'analytics' => $this->analytics,
             'chartData' => $this->chartData,
             'months' => [
                 1 => 'Januari',
@@ -190,9 +337,9 @@ class Recap extends Component
                 9 => 'September',
                 10 => 'Oktober',
                 11 => 'November',
-                12 => 'Desember'
+                12 => 'Desember',
             ],
-            'years' => range(date('Y'), date('Y') - 5)
-        ])->title('Rekap Operasi');
+            'years' => range(date('Y'), date('Y') - 5),
+        ])->title('Rekap & Analitik Operasi');
     }
 }

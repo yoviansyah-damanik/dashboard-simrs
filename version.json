@@ -1,5 +1,21 @@
 [
     {
+        "version": "2.7.0",
+        "date": "2026-12-01",
+        "title": "Minor Release: Visualisasi & Analitik Data Pelayanan Operasi (Kamar Bedah) + Ekspor PDF Resmi",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Pengembangan modul Analitik & Visualisasi Pelayanan Operasi pada halaman Rekap Operasi (/jadwal-operasi/rekap) yang mengagregasi data booking_operasi, operasi, laporan_operasi, dan ruang_ok.",
+            "Penyajian 4 kartu KPI eksekutif kamar bedah: Realisasi Operasi (dipisahkan Ranap, Ralan Poli, dan Ralan IGD), Jadwal Booking OK, Kelengkapan Laporan Operasi & Permintaan PA, serta Rata-rata Durasi Aktual vs Rencana dan Jam Puncak.",
+            "Penambahan grafik Tren Volume Operasi adaptif (granularitas harian jika periode <= 45 hari, bulanan jika > 45 hari) yang membandingkan Realisasi vs Booking.",
+            "Penambahan Funnel Kepatuhan Alur Pelayanan Kamar Bedah (Booking -> Realisasi -> Laporan Operasi) beserta statistik Permintaan Patologi Anatomi (PA).",
+            "Penambahan visualisasi Utilisasi Ruang Kamar Bedah (ruang_ok) lengkap dengan total jam pemakaian serta grafik Distribusi Jam Sibuk (07:00 - 22:00).",
+            "Penambahan grafik Kinerja Top 10 Dokter Operator berbasis kategori pembedahan (Khusus, Besar, Sedang, Kecil) serta analitik Distribusi Jenis Anestesi (dengan normalisasi input teks SIMRS) dan Top Dokter Anestesi.",
+            "Penyediaan fitur Cetak PDF Data Resmi (DomPDF) landscape A4 (operation-recap-pdf) lengkap dengan kop rumah sakit dan tanda tangan Koordinator Unit SIMRS."
+        ]
+    },
+    {
         "version": "2.6.0",
         "date": "2026-11-30",
         "title": "Minor Release: Diagram Barber-Johnson Interaktif & Matriks Indikator Efisiensi Tempat Tidur Rawat Inap",

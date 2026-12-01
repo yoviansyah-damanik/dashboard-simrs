@@ -1,35 +1,42 @@
 <x-content>
-    <x-breadcrumb title="Jadwal Operasi" :items="[['title' => 'Jadwal Operasi'], ['title' => 'Rekap']]" />
+    <x-breadcrumb title="Rekap & Analitik Operasi" :items="[['title' => 'Jadwal Operasi'], ['title' => 'Rekap & Analitik']]" />
 
     @php
         $totalOperasi = $recapData->sum('jumlah_operasi');
         $totalSelesai = $recapData->sum('jumlah_selesai');
         $totalProses = $recapData->sum('jumlah_proses');
         $totalMenunggu = $recapData->sum('jumlah_menunggu');
+
+        $summary = $analytics['summary'];
+        $rooms = $analytics['rooms'];
+        $peakHours = $analytics['peakHours'];
+        $operators = $analytics['operators'];
+        $anesthesiaDoctors = $analytics['anesthesia']['doctors'];
+        $anesthesiaTypes = $analytics['anesthesia']['types'];
     @endphp
 
     <div class="space-y-5">
-        <!-- Control Toolbar: Switcher, Pencarian, & Filter Periode -->
+        <!-- Control Toolbar: Switcher, Pencarian, Filter Periode, & Cetak PDF -->
         <div class="p-3 sm:p-4 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm backdrop-blur-md">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
                 <!-- Sisi Kiri: Switcher Tampilan & Pencarian Paket -->
                 <div class="flex flex-wrap items-center gap-3">
-                    <!-- Pill Switcher (List / Grafik) -->
+                    <!-- Pill Switcher (Tabel / Analitik & Grafik) -->
                     <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl shrink-0">
-                        <button wire:click="$set('mainView', 'list')"
-                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all {{ $mainView === 'list' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
+                        <button type="button" wire:click="$set('mainView', 'list')"
+                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer {{ $mainView === 'list' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
                             <span class="icon-[solar--list-bold-duotone] text-base"></span>
-                            <span>Tabel</span>
+                            <span>Tabel Paket</span>
                         </button>
-                        <button wire:click="$set('mainView', 'chart')"
-                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all {{ $mainView === 'chart' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
+                        <button type="button" wire:click="$set('mainView', 'chart')"
+                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer {{ $mainView === 'chart' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' }}">
                             <span class="icon-[solar--chart-bold-duotone] text-base"></span>
-                            <span>Grafik</span>
+                            <span>Analitik & Grafik</span>
                         </button>
                     </div>
 
                     <!-- Input Pencarian -->
-                    <div class="relative flex-1 sm:w-72 min-w-[200px]">
+                    <div class="relative flex-1 sm:w-64 min-w-[190px]">
                         <input type="text" wire:model.live.debounce.300ms="searchPackage"
                             placeholder="Cari nama paket operasi..."
                             class="w-full pl-9 pr-3.5 py-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all">
@@ -39,7 +46,7 @@
                     </div>
                 </div>
 
-                <!-- Sisi Kanan: Pilihan Periode Waktu -->
+                <!-- Sisi Kanan: Pilihan Periode Waktu & Cetak PDF Data -->
                 <div class="flex flex-wrap items-center gap-2.5">
                     <div class="relative">
                         <select wire:model.live="period"
@@ -93,92 +100,111 @@
                                 class="bg-transparent border-none text-xs font-semibold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer" />
                         </div>
                     @endif
+
+                    <!-- Tombol Cetak PDF Data Resmi (DomPDF) -->
+                    <x-button color="default" icon="i-ph-file-pdf" wire:click="exportPdf" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="exportPdf">Cetak PDF Data</span>
+                        <span wire:loading wire:target="exportPdf" class="flex items-center gap-1.5">
+                            <span class="icon-[solar--restart-linear] animate-spin text-sm"></span>
+                            <span>Menyiapkan PDF...</span>
+                        </span>
+                    </x-button>
                 </div>
             </div>
         </div>
 
         <!-- KPI Summary Cards (4 Cards Grid) -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            <!-- 1. Total Operasi -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <!-- 1. Realisasi Operasi (Ranap vs Ralan Poli vs Ralan IGD) -->
             <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Operasi</p>
-                        <h4 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 tracking-tight">
-                            {{ number_format($totalOperasi) }}
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Realisasi Operasi</p>
+                        <h4 class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tracking-tight tabular-nums">
+                            {{ number_format($summary['total_realisasi']) }}
                         </h4>
                     </div>
-                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                         <span class="icon-[solar--stethoscope-bold-duotone] text-2xl"></span>
                     </div>
                 </div>
-                <div class="mt-2.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                    <span>Semua paket tindakan</span>
+                <div class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span>Ranap: <strong class="text-slate-700 dark:text-slate-200">{{ number_format($summary['total_ranap']) }}</strong></span>
+                    <span>&bull;</span>
+                    <span>Poli: <strong class="text-slate-700 dark:text-slate-200">{{ number_format($summary['total_ralan_poli']) }}</strong></span>
+                    <span>&bull;</span>
+                    <span>IGD: <strong class="text-slate-700 dark:text-slate-200">{{ number_format($summary['total_ralan_igd']) }}</strong></span>
                 </div>
             </div>
 
-            <!-- 2. Selesai -->
+            <!-- 2. Booking & Status OK -->
             <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tindakan Selesai</p>
-                        <h4 class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tracking-tight">
-                            {{ number_format($totalSelesai) }}
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Jadwal Booking OK</p>
+                        <h4 class="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tracking-tight tabular-nums">
+                            {{ number_format($summary['total_booking']) }}
                         </h4>
                     </div>
-                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                        <span class="icon-[solar--check-circle-bold-duotone] text-2xl"></span>
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                        <span class="icon-[solar--calendar-mark-bold-duotone] text-2xl"></span>
                     </div>
                 </div>
-                <div class="mt-2.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                    <span>{{ $totalOperasi > 0 ? number_format(($totalSelesai / $totalOperasi) * 100, 1) : 0 }}% dari total</span>
+                <div class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span class="text-emerald-600 dark:text-emerald-400">Selesai: {{ number_format($summary['booking_selesai']) }}</span>
+                    <span>&bull;</span>
+                    <span class="text-sky-600 dark:text-sky-400">Proses: {{ number_format($summary['booking_proses']) }}</span>
+                    <span>&bull;</span>
+                    <span class="text-amber-600 dark:text-amber-400">Tunggu: {{ number_format($summary['booking_menunggu']) }}</span>
                 </div>
             </div>
 
-            <!-- 3. Proses Operasi -->
+            <!-- 3. Kelengkapan Laporan Operasi & Permintaan PA -->
             <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dalam Proses</p>
-                        <h4 class="text-2xl sm:text-3xl font-black text-sky-600 dark:text-sky-400 mt-1 tracking-tight">
-                            {{ number_format($totalProses) }}
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kelengkapan Laporan</p>
+                        <h4 class="text-2xl sm:text-3xl font-black text-sky-600 dark:text-sky-400 mt-1 tracking-tight tabular-nums">
+                            {{ number_format($summary['report_compliance_rate'], 1) }}%
                         </h4>
                     </div>
-                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                        <span class="icon-[solar--play-circle-bold-duotone] text-2xl"></span>
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                        <span class="icon-[solar--document-medicine-bold-duotone] text-2xl"></span>
                     </div>
                 </div>
-                <div class="mt-2.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                    <span>Sedang berlangsung di OK</span>
+                <div class="mt-2.5 flex items-center justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span>{{ number_format($summary['total_laporan']) }} Laporan Terisi</span>
+                    <span class="text-violet-600 dark:text-violet-400">PA: {{ number_format($summary['permintaan_pa_ya']) }} ({{ $summary['pa_rate'] }}%)</span>
                 </div>
             </div>
 
-            <!-- 4. Menunggu -->
+            <!-- 4. Rata-rata Durasi Aktual & Jam Sibuk -->
             <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Menunggu</p>
-                        <h4 class="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 mt-1 tracking-tight">
-                            {{ number_format($totalMenunggu) }}
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Durasi Aktual Rata-rata</p>
+                        <h4 class="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 mt-1 tracking-tight tabular-nums">
+                            {{ number_format($summary['avg_actual_minutes'], 0) }} <span class="text-sm font-bold text-slate-400">mnt</span>
                         </h4>
                     </div>
-                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                        <span class="icon-[solar--clock-circle-bold-duotone] text-2xl"></span>
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                        <span class="icon-[solar--stopwatch-bold-duotone] text-2xl"></span>
                     </div>
                 </div>
-                <div class="mt-2.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                    <span>Antrean terjadwal</span>
+                <div class="mt-2.5 flex items-center justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span>Rencana: {{ number_format($summary['avg_planned_minutes'], 0) }} mnt</span>
+                    <span>Puncak: <strong class="text-slate-700 dark:text-slate-200">{{ $peakHours['peak_hour'] }}</strong></span>
                 </div>
             </div>
         </div>
 
         @if ($mainView === 'list')
-            <!-- Tampilan Tabel Data Rekap Operasi -->
+            <!-- Tampilan Tabel Data Rekap Paket Operasi -->
             <div class="bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <div>
                         <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-white">Daftar Paket Tindakan Operasi</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Rincian kuantitas, status tindakan, dan proporsi per paket</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Rincian kuantitas, status tindakan, dan proporsi per paket periode {{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }} s/d {{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}</p>
                     </div>
                     <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                         {{ $recapData->count() }} Paket
@@ -276,39 +302,265 @@
                 </div>
             </div>
         @else
-            <!-- Tampilan Grafik Rekap Operasi -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                <div class="lg:col-span-2 bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div class="flex items-center justify-between mb-5">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                                <span class="icon-[solar--chart-square-bold-duotone] text-lg"></span>
-                            </div>
-                            <div>
-                                <h4 class="text-sm font-bold text-slate-800 dark:text-white">Top 10 Paket Operasi Terbanyak</h4>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Berdasarkan volume tindakan periode terpilih</p>
+            <!-- Tampilan Analitik & Visualisasi Komprehensif Operasi -->
+            <div x-data="operationAnalyticsCharts(@js($chartData))" wire:key="operation-analytics-charts-container" wire:ignore.self class="space-y-5">
+
+                <!-- BARIS 1: Tren Volume Operasi + Funnel Kepatuhan Alur & PA -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                    <span class="icon-[solar--graph-up-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Tren Volume Operasi (Realisasi vs Booking)</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                        Granularitas {{ $chartData['trend']['granularity'] === 'monthly' ? 'Bulanan' : 'Harian' }} periode {{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }} &ndash; {{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}
+                                    </p>
+                                </div>
                             </div>
                         </div>
+                        <div class="relative h-72 sm:h-80 w-full" wire:ignore>
+                            <canvas x-ref="trendCanvas" class="w-full h-full"></canvas>
+                        </div>
                     </div>
-                    <div class="h-80 sm:h-96" wire:ignore wire:key="chart-recap-packages">
-                        <x-chart chartId="chartRecapPackages" chartType="bar" barType="y" :labels="$chartData['packages']['labels']" :datasets="$chartData['packages']['datasets']" />
+
+                    <!-- Funnel Kepatuhan Alur & Permintaan PA -->
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2.5 mb-5">
+                                <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                                    <span class="icon-[solar--shield-check-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Kepatuhan Alur & Mutu OK</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Booking &rarr; Realisasi &rarr; Laporan Operasi</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4">
+                                <!-- Tahap 1: Booking -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span class="text-slate-600 dark:text-slate-300">1. Booking Terjadwal</span>
+                                        <span class="text-indigo-600 dark:text-indigo-400 tabular-nums">{{ number_format($summary['total_booking']) }}</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-indigo-500 rounded-full" style="width: 100%"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Tahap 2: Realisasi -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span class="text-slate-600 dark:text-slate-300">2. Realisasi Tindakan</span>
+                                        <span class="text-emerald-600 dark:text-emerald-400 tabular-nums">{{ number_format($summary['total_realisasi']) }} ({{ $summary['realization_rate'] }}%)</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $summary['realization_rate'] }}%"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Tahap 3: Kelengkapan Laporan -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span class="text-slate-600 dark:text-slate-300">3. Laporan Operasi Terisi</span>
+                                        <span class="text-sky-600 dark:text-sky-400 tabular-nums">{{ number_format($summary['total_laporan']) }} ({{ $summary['report_compliance_rate'] }}%)</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-sky-500 rounded-full" style="width: {{ $summary['report_compliance_rate'] }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Permintaan Patologi Anatomi (PA) -->
+                        <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Permintaan Patologi Anatomi (PA)</p>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div class="p-3 rounded-xl bg-violet-500/10 border border-violet-500/20">
+                                    <p class="text-[10px] font-bold text-violet-600 dark:text-violet-400 uppercase">PA: Ya</p>
+                                    <p class="text-lg font-black text-violet-700 dark:text-violet-300 tabular-nums">{{ number_format($summary['permintaan_pa_ya']) }}</p>
+                                    <p class="text-[10px] text-slate-500">{{ $summary['pa_rate'] }}% laporan</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                    <p class="text-[10px] font-bold text-slate-500 uppercase">PA: Tidak</p>
+                                    <p class="text-lg font-black text-slate-700 dark:text-slate-200 tabular-nums">{{ number_format($summary['permintaan_pa_tidak']) }}</p>
+                                    <p class="text-[10px] text-slate-500">{{ $summary['total_laporan'] > 0 ? number_format(100 - $summary['pa_rate'], 1) : 0 }}% laporan</p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div class="flex items-center justify-between mb-5">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                                <span class="icon-[solar--pie-chart-bold-duotone] text-lg"></span>
+                <!-- BARIS 2: Utilisasi Ruang OK & Distribusi Jam Sibuk -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- Utilisasi Ruang Kamar Bedah -->
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                                    <span class="icon-[solar--hospital-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Utilisasi Ruang Kamar Bedah (OK)</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Volume tindakan & total jam pemakaian per ruang</p>
+                                </div>
                             </div>
-                            <div>
-                                <h4 class="text-sm font-bold text-slate-800 dark:text-white">Proporsi per Kategori</h4>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Distribusi tindakan per spesialisasi</p>
+                        </div>
+
+                        <div class="relative h-56 w-full mb-4" wire:ignore>
+                            <canvas x-ref="roomsCanvas" class="w-full h-full"></canvas>
+                        </div>
+
+                        <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-800 pt-3">
+                            <table class="w-full text-xs">
+                                <thead>
+                                    <tr class="text-[10px] font-bold uppercase text-slate-400">
+                                        <th class="py-1.5 text-left">Ruang OK</th>
+                                        <th class="py-1.5 text-center">Jumlah</th>
+                                        <th class="py-1.5 text-center">Total Jam</th>
+                                        <th class="py-1.5 text-right">Share</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                                    @forelse ($rooms as $r)
+                                        <tr>
+                                            <td class="py-1.5 font-semibold text-slate-700 dark:text-slate-200">{{ $r['nama_ruang'] }}</td>
+                                            <td class="py-1.5 text-center font-bold text-sky-600 dark:text-sky-400 tabular-nums">{{ number_format($r['total_operasi']) }}</td>
+                                            <td class="py-1.5 text-center text-slate-600 dark:text-slate-300 tabular-nums">{{ number_format($r['total_jam'], 1) }} jam</td>
+                                            <td class="py-1.5 text-right font-bold text-slate-600 dark:text-slate-300 tabular-nums">{{ $r['share'] }}%</td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="4" class="py-3 text-center text-slate-400">Belum ada data ruang OK.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Distribusi Jam Sibuk (Peak Operating Hours) -->
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                                        <span class="icon-[solar--clock-circle-bold-duotone] text-xl"></span>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-sm font-bold text-slate-800 dark:text-white">Distribusi Jam Sibuk Kamar Bedah</h4>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Frekuensi jam mulai operasi (07:00 &ndash; 22:00)</p>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[11px] font-bold">
+                                    Puncak: {{ $peakHours['peak_hour'] }} ({{ number_format($peakHours['peak_count']) }})
+                                </span>
+                            </div>
+                            <div class="relative h-72 sm:h-80 w-full" wire:ignore>
+                                <canvas x-ref="peakHoursCanvas" class="w-full h-full"></canvas>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-3">
+                            Membantu identifikasi jam penumpukan jadwal (<em>bottleneck</em>) untuk pemerataan <em>shift</em> tim bedah.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- BARIS 3: Kinerja Top Dokter Operator & Analitik Anestesi -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Top 10 Dokter Operator (Stacked by Kategori) -->
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                                    <span class="icon-[solar--user-hand-up-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Kinerja Top 10 Dokter Operator</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Realisasi tindakan per dokter berdasarkan kategori pembedahan</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative h-80 sm:h-96 w-full" wire:ignore>
+                            <canvas x-ref="operatorsCanvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Jenis Anestesi & Beban Dokter Anestesi -->
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                                    <span class="icon-[solar--syringe-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Jenis & Dokter Anestesi</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Distribusi metode anestesi & beban DPJP anestesi</p>
+                                </div>
+                            </div>
+                            <div class="relative h-48 w-full mb-4" wire:ignore>
+                                <canvas x-ref="anesthesiaCanvas" class="w-full h-full"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-100 dark:border-slate-800 pt-3">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Top Dokter Anestesi</p>
+                            <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
+                                @forelse ($anesthesiaDoctors as $doc)
+                                    <div>
+                                        <div class="flex justify-between text-xs mb-0.5">
+                                            <span class="font-semibold text-slate-700 dark:text-slate-200 truncate pr-2">{{ $doc['nama_dokter'] }}</span>
+                                            <span class="font-bold text-emerald-600 dark:text-emerald-400 shrink-0 tabular-nums">{{ number_format($doc['total_operasi']) }} ({{ $doc['share'] }}%)</span>
+                                        </div>
+                                        <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                            <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $doc['share'] }}%"></div>
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="text-xs text-slate-400 italic">Belum ada data dokter anestesi pada periode ini.</p>
+                                @endforelse
                             </div>
                         </div>
                     </div>
-                    <div class="h-80 sm:h-96 flex items-center justify-center" wire:ignore wire:key="chart-recap-category">
-                        <x-chart chartId="chartRecapCategory" chartType="doughnut" :labels="$chartData['category']['labels']" :datasets="$chartData['category']['datasets']" />
+                </div>
+
+                <!-- BARIS 4: Top 10 Paket Operasi & Proporsi per Kategori -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                    <span class="icon-[solar--chart-square-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Top 10 Paket Operasi Terbanyak</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Berdasarkan volume tindakan terjadwal periode terpilih</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative h-80 sm:h-96 w-full" wire:ignore>
+                            <canvas x-ref="packagesCanvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900/80 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                    <span class="icon-[solar--pie-chart-bold-duotone] text-xl"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">Proporsi per Kategori</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Distribusi kategori pembedahan</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative h-80 sm:h-96 w-full" wire:ignore>
+                            <canvas x-ref="categoryCanvas" class="w-full h-full"></canvas>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -317,162 +569,246 @@
 
     @script
         <script>
-            Alpine.data('chartComponent', (chartId, chartType, barType, initialLabels, initialDatasets) => ({
-                chart: null,
-                _updateHandler: null,
-                _initTimeout: null,
-                _resizeObserver: null,
-                _currentData: null,
+            Alpine.data('operationAnalyticsCharts', (initialCharts) => {
+                // Simpan instance Chart.js di closure agar tidak ter-proxy oleh Alpine/Livewire
+                const instances = {};
+                let currentData = JSON.parse(JSON.stringify(initialCharts || {}));
+                let livewireCleanup = null;
 
-                init() {
-                    this._currentData = {
-                        labels: JSON.parse(JSON.stringify(initialLabels || [])),
-                        datasets: JSON.parse(JSON.stringify(initialDatasets || []))
-                    };
-
-                    this._resizeObserver = new ResizeObserver((entries) => {
-                        for (let entry of entries) {
-                            if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
-                                if (!this.chart || this.chart.width === 0 || this.chart.height === 0) {
-                                    this.initChart(this._currentData);
-                                } else {
-                                    try { this.chart.resize(); } catch (e) {}
-                                }
-                            }
-                        }
-                    });
-
-                    if (this.$refs.chartContainer) {
-                        this._resizeObserver.observe(this.$refs.chartContainer);
-                    }
-
-                    this.initChart(this._currentData);
-
-                    this._updateHandler = (event) => {
-                        const payload = JSON.parse(JSON.stringify(event.detail));
-                        if (!payload || !payload.labels) return;
-                        this._currentData = payload;
-
-                        const canvas = this.$refs.chartContainer ? this.$refs.chartContainer.querySelector('canvas') : null;
-                        const existingChart = canvas ? Chart.getChart(canvas) : null;
-
-                        if (existingChart && document.body.contains(canvas) && canvas.offsetWidth > 0 && canvas.offsetHeight > 0) {
-                            try {
-                                existingChart.data.labels = payload.labels;
-                                existingChart.data.datasets = payload.datasets;
-                                existingChart.update();
-                                this.chart = existingChart;
-                            } catch (e) {
-                                this.initChart(payload);
-                            }
-                        } else {
-                            this.initChart(payload);
-                        }
-                    };
-
-                    window.addEventListener(`refreshChartData-${chartId}`, this._updateHandler);
-                },
-                destroy() {
-                    if (this._initTimeout) clearTimeout(this._initTimeout);
-                    if (this._resizeObserver) {
-                        this._resizeObserver.disconnect();
-                        this._resizeObserver = null;
-                    }
-                    window.removeEventListener(`refreshChartData-${chartId}`, this._updateHandler);
-                    if (this.chart) {
+                const safeDestroy = (key) => {
+                    if (instances[key]) {
                         try {
-                            this.chart.destroy();
+                            instances[key].stop();
+                            instances[key].destroy();
                         } catch (e) {}
-                        this.chart = null;
+                        instances[key] = null;
                     }
-                },
-                initChart(data) {
-                    if (!data || !data.labels) return;
-                    this._currentData = data;
-                    if (this._initTimeout) clearTimeout(this._initTimeout);
+                };
 
-                    this._initTimeout = setTimeout(() => {
-                        if (!this.$refs.chartContainer) return;
-                        if (this.$refs.chartContainer.offsetWidth === 0 && this.$refs.chartContainer.offsetHeight === 0) {
-                            return;
-                        }
+                const isDark = () =>
+                    document.documentElement.classList.contains('dark') ||
+                    document.body.classList.contains('dark');
 
-                        let canvas = this.$refs.chartContainer.querySelector('canvas');
-                        if (!canvas) {
-                            canvas = document.createElement('canvas');
-                            canvas.id = chartId;
-                            canvas.className = 'w-full h-full';
-                            this.$refs.chartContainer.appendChild(canvas);
-                        }
+                return {
+                    init() {
+                        this.$nextTick(() => {
+                            this.renderAll();
+                        });
 
-                        if (this.chart) {
-                            try {
-                                this.chart.destroy();
-                            } catch (e) {}
-                            this.chart = null;
+                        livewireCleanup = Livewire.on('refresh-recap-charts', (eventData) => {
+                            let payload = null;
+                            if (eventData && eventData.charts) {
+                                payload = eventData.charts;
+                            } else if (Array.isArray(eventData) && eventData[0] && eventData[0].charts) {
+                                payload = eventData[0].charts;
+                            } else if (eventData && typeof eventData === 'object' && !Array.isArray(eventData)) {
+                                payload = eventData.charts || Object.values(eventData).find(v => v && v.charts)?.charts;
+                            }
+                            if (!payload) return;
+
+                            currentData = JSON.parse(JSON.stringify(payload));
+                            this.$nextTick(() => {
+                                this.renderAll();
+                            });
+                        });
+                    },
+
+                    destroy() {
+                        if (typeof livewireCleanup === 'function') {
+                            try { livewireCleanup(); } catch (e) {}
+                            livewireCleanup = null;
                         }
+                        Object.keys(instances).forEach(k => safeDestroy(k));
+                    },
+
+                    createChart(key, canvas, config) {
+                        if (!canvas || !canvas.isConnected) return;
+                        safeDestroy(key);
 
                         const existing = Chart.getChart(canvas);
                         if (existing) {
-                            try { existing.destroy(); } catch (e) {}
+                            try {
+                                existing.stop();
+                                existing.destroy();
+                            } catch (e) {}
                         }
-
-                        const ctx = canvas.getContext('2d');
-                        if (!ctx) return;
 
                         try {
-                            this.chart = new Chart(ctx, {
-                                type: chartType,
+                            instances[key] = new Chart(canvas, config);
+                        } catch (err) {
+                            console.error(`Chart init error [${key}]:`, err);
+                        }
+                    },
+
+                    renderAll() {
+                        const dark = isDark();
+                        const textColor = dark ? '#94a3b8' : '#64748b';
+                        const gridColor = dark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+
+                        const commonLegend = {
+                            display: true,
+                            position: 'top',
+                            labels: { color: textColor, usePointStyle: true, boxWidth: 8, font: { size: 11 } }
+                        };
+
+                        // 1. Tren Volume Operasi (Line)
+                        if (currentData.trend && this.$refs.trendCanvas) {
+                            this.createChart('trend', this.$refs.trendCanvas, {
+                                type: 'line',
                                 data: {
-                                    labels: [...(data.labels || [])],
-                                    datasets: (data.datasets || []).map(ds => ({ ...ds }))
+                                    labels: [...(currentData.trend.labels || [])],
+                                    datasets: (currentData.trend.datasets || []).map(d => ({ ...d }))
                                 },
                                 options: {
-                                    scales: chartType === 'doughnut' ? {} : {
-                                        y: { beginAtZero: true },
-                                        x: { beginAtZero: true },
-                                    },
-                                    indexAxis: barType,
                                     responsive: true,
                                     maintainAspectRatio: false,
-                                    animation: { duration: 400 }
+                                    animation: false,
+                                    interaction: { mode: 'index', intersect: false },
+                                    plugins: { legend: commonLegend },
+                                    scales: {
+                                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+                                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } }
+                                    }
                                 }
                             });
-                        } catch (e) {
-                            console.error(`Chart init error [${chartId}]:`, e);
                         }
-                    }, 50);
-                }
-            }));
 
-            Livewire.on('refresh-recap-charts', (eventData) => {
-                try {
-                    let payload = null;
-                    if (eventData && eventData.charts) {
-                        payload = eventData.charts;
-                    } else if (Array.isArray(eventData) && eventData[0] && eventData[0].charts) {
-                        payload = eventData[0].charts;
-                    } else if (eventData && typeof eventData === 'object' && !Array.isArray(eventData)) {
-                        payload = eventData.charts || Object.values(eventData).find(v => v && v.charts)?.charts;
-                    }
-
-                    if (!payload) return;
-
-                    const cleanCharts = JSON.parse(JSON.stringify(payload));
-
-                    Alpine.nextTick(() => {
-                        setTimeout(() => {
-                            [{ name: 'chartRecapPackages', prop: 'packages' }, { name: 'chartRecapCategory', prop: 'category' }].forEach(mapping => {
-                                const chartData = cleanCharts[mapping.prop];
-                                if (chartData) {
-                                    window.dispatchEvent(new CustomEvent(`refreshChartData-${mapping.name}`, { detail: chartData }));
+                        // 2. Utilisasi Ruang OK (Horizontal Bar)
+                        if (currentData.rooms && this.$refs.roomsCanvas) {
+                            this.createChart('rooms', this.$refs.roomsCanvas, {
+                                type: 'bar',
+                                data: {
+                                    labels: [...(currentData.rooms.labels || [])],
+                                    datasets: (currentData.rooms.datasets || []).map(d => ({ ...d }))
+                                },
+                                options: {
+                                    indexAxis: 'y',
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    plugins: { legend: { display: false } },
+                                    scales: {
+                                        x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } },
+                                        y: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
+                                    }
                                 }
                             });
-                        }, 150);
-                    });
-                } catch (e) {
-                    console.error('Error refreshing recap charts:', e);
-                }
+                        }
+
+                        // 3. Jam Sibuk Kamar Bedah (Bar)
+                        if (currentData.peakHours && this.$refs.peakHoursCanvas) {
+                            this.createChart('peakHours', this.$refs.peakHoursCanvas, {
+                                type: 'bar',
+                                data: {
+                                    labels: [...(currentData.peakHours.labels || [])],
+                                    datasets: (currentData.peakHours.datasets || []).map(d => ({ ...d }))
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    plugins: { legend: { display: false } },
+                                    scales: {
+                                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+                                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } }
+                                    }
+                                }
+                            });
+                        }
+
+                        // 4. Top 10 Dokter Operator (Stacked Horizontal Bar)
+                        if (currentData.operators && this.$refs.operatorsCanvas) {
+                            this.createChart('operators', this.$refs.operatorsCanvas, {
+                                type: 'bar',
+                                data: {
+                                    labels: [...(currentData.operators.labels || [])],
+                                    datasets: (currentData.operators.datasets || []).map(d => ({ ...d }))
+                                },
+                                options: {
+                                    indexAxis: 'y',
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    plugins: { legend: commonLegend },
+                                    scales: {
+                                        x: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } },
+                                        y: { stacked: true, grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
+                                    }
+                                }
+                            });
+                        }
+
+                        // 5. Jenis Anestesi (Doughnut)
+                        if (currentData.anesthesiaTypes && this.$refs.anesthesiaCanvas) {
+                            this.createChart('anesthesiaTypes', this.$refs.anesthesiaCanvas, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: [...(currentData.anesthesiaTypes.labels || [])],
+                                    datasets: (currentData.anesthesiaTypes.datasets || []).map(d => ({ ...d }))
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    cutout: '62%',
+                                    plugins: {
+                                        legend: {
+                                            display: true,
+                                            position: 'right',
+                                            labels: { color: textColor, usePointStyle: true, boxWidth: 8, font: { size: 10 } }
+                                        }
+                                    }
+                                }
+                            });
+                        }
+
+                        // 6. Top 10 Paket Operasi (Horizontal Bar)
+                        if (currentData.packages && this.$refs.packagesCanvas) {
+                            this.createChart('packages', this.$refs.packagesCanvas, {
+                                type: 'bar',
+                                data: {
+                                    labels: [...(currentData.packages.labels || [])],
+                                    datasets: (currentData.packages.datasets || []).map(d => ({ ...d }))
+                                },
+                                options: {
+                                    indexAxis: 'y',
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    plugins: { legend: { display: false } },
+                                    scales: {
+                                        x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } },
+                                        y: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } }
+                                    }
+                                }
+                            });
+                        }
+
+                        // 7. Proporsi Kategori (Doughnut)
+                        if (currentData.category && this.$refs.categoryCanvas) {
+                            this.createChart('category', this.$refs.categoryCanvas, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: [...(currentData.category.labels || [])],
+                                    datasets: (currentData.category.datasets || []).map(d => ({ ...d }))
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: false,
+                                    cutout: '60%',
+                                    plugins: {
+                                        legend: {
+                                            display: true,
+                                            position: 'bottom',
+                                            labels: { color: textColor, usePointStyle: true, boxWidth: 8, font: { size: 11 } }
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                    }
+                };
             });
         </script>
     @endscript

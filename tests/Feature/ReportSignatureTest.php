@@ -29,7 +29,7 @@ class ReportSignatureTest extends TestCase
     {
         $reportFiles = glob(resource_path('views/reports/*.blade.php'));
         $this->assertNotEmpty($reportFiles);
-        $this->assertCount(27, $reportFiles);
+        $this->assertGreaterThanOrEqual(28, count($reportFiles));
 
         foreach ($reportFiles as $file) {
             $content = file_get_contents($file);

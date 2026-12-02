@@ -16,7 +16,8 @@ description: >-
   | `minor` | `Minor Release` | Fitur baru kompatibel |
   | `major` | `Major Release` | Perubahan besar/breaking |
 - `title` diawali label, mis. `Minor Release: Ringkasan fitur`.
-- `changeLog` berbahasa Indonesia, satu kalimat per perubahan.
+- `changeLog` berbahasa Indonesia, satu kalimat ringkas per perubahan, berorientasi pada manfaat pengguna akhir.
+- **Keamanan & Privasi Changelog**: Karena `version.json` tampil publik di halaman Login & GitHub Release, **dilarang** mencantumkan detail sensitif (nama tabel/kolom DB, endpoint API/webhook internal, nama class/service/file/command, mekanisme keamanan/kriptografi internal, rincian teknis *root-cause* bug, atau angka data riil RS).
 
 ## Langkah
 1. Naikkan versi semantik & tambah entri di `version.json`.

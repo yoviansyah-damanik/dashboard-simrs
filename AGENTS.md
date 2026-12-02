@@ -28,4 +28,9 @@
 
 ## 5. Aturan Pencatatan Version Log (Changelog)
 - **Wajib Catat Penambahan Fitur**: Setiap kali ada penambahan atau pembaruan fitur baru pada aplikasi, wajib mencatat ringkasan perubahannya ke dalam berkas `version.json` pada entri `changeLog` versi aktif (serta menaikkan nomor versi semantik jika diperlukan).
-- Hal ini memastikan riwayat perubahan sistem selalu mutakhir, terdokumentasi, dan dapat langsung dilihat pada halaman `/changelog` serta badge versi aplikasi.
+- **Wajib Non-Sensitif (Publik)**: Karena `version.json` tampil secara publik pada halaman Login, `/changelog`, dan GitHub Release, **dilarang keras** mencantumkan detail teknis atau keamanan yang sensitif, antara lain:
+  - Nama tabel/kolom database, skema migrasi, atau struktur kueri internal.
+  - Alamat endpoint API/webhook internal, nama route/file/class/method/service, maupun nama perintah CLI/scheduler.
+  - Detail mekanisme autentikasi/kriptografi internal (algoritma token, alur verifikasi, rotasi kunci, *bypass*/validasi) serta rincian *root-cause* bug atau kerentanan.
+  - Angka data operasional riil rumah sakit.
+- Tuliskan catatan perubahan secara ringkas, umum, dan berorientasi manfaat bagi pengguna akhir (manajemen/staf RS).

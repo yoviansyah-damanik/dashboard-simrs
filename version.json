@@ -2,295 +2,237 @@
     {
         "version": "2.14.0",
         "date": "2026-12-01",
-        "title": "Minor Release: Implementasi Role 3 Level & Sinkronisasi Katalog Master Role SSO (OAuth-RS)",
+        "title": "Minor Release: Dukungan Struktur Peran Berjenjang (3 Level) Terintegrasi SSO",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Penambahan skema tabel sso_roles (unique key level+code, parent Lv1/Lv2, spatie_role_id, is_override, is_active) dan pivot sso_role_user beserta relasi pada model User & SsoRole.",
-            "Implementasi SsoRoleCatalogSyncService menggunakan OAuth 2.0 Client Credentials (M2M) untuk menarik katalog GET /oauth/roles (JWT RS256 terverifikasi JWKS), mengecualikan SUPERADMIN, serta soft-deactivate role yang dihapus.",
-            "Penambahan perintah Artisan sso:sync-roles dan jadwal sinkronisasi otomatis setiap 1 jam di routes/console.php.",
-            "Pembaruan alur login SSO pada OAuthRsService untuk menyinkronkan relasi 3-level role (Lv1 Sistem, Lv2 Profesi, Lv3 Jabatan) ke sso_role_user dan memetakan peran Spatie lokal secara berjenjang (prioritas Level 3 -> Level 2 -> Level 1).",
-            "Penambahan tab 'Katalog Role 3 Level (SSO)', tombol 'Sync Master Role SSO', filter level, dan dropdown pemetaan peran Dashboard pada halaman /hak-akses, serta badge role 3 level pada /manajemen-pengguna."
+            "Penambahan dukungan struktur peran berjenjang 3 level (Sistem, Profesi, dan Jabatan) yang selaras dengan portal SSO rumah sakit.",
+            "Penyediaan katalog peran SSO dengan sinkronisasi berkala dan tombol sinkronisasi manual pada halaman pengaturan hak akses.",
+            "Penambahan fitur pemetaan peran SSO ke peran lokal Dashboard SIMRS untuk memudahkan pengelolaan wewenang pengguna.",
+            "Penambahan informasi ringkas hierarki peran pada daftar manajemen pengguna."
         ]
     },
     {
         "version": "2.13.0",
         "date": "2026-12-01",
-        "title": "Minor Release: Integrasi Login Single Sign-On (SSO) OAuth-RS / OIDC",
+        "title": "Minor Release: Integrasi Masuk Melalui Single Sign-On (SSO)",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Penambahan fitur Login melalui Single Sign-On (SSO) terintegrasi dengan portal oauth-rs menggunakan alur OAuth 2.0 Authorization Code + PKCE (S256) dan validasi state anti-CSRF.",
-            "Implementasi verifikasi tanda tangan digital JWT RS256 untuk respons UserInfo (application/jwt) dan Back-Channel Logout menggunakan kunci publik JWKS (/oauth/keys) dengan dukungan rotasi kid otomatis.",
-            "Penambahan kolom sso_id dan simrs_id pada tabel users beserta mekanisme penautan akun otomatis (auto-linking & auto-provisioning) dan pemetaan hierarki peran SSO ke Spatie Role & Permission.",
-            "Penambahan webhook OIDC Back-Channel Logout 1.0 (POST /api/oidc/backchannel-logout) untuk pemutusan sesi lokal seketika saat akses pengguna dicabut di portal oauth-rs, serta pencabutan token RFC 7009 saat logout.",
-            "Pembaruan antarmuka halaman Login (/login) dengan tombol 'Masuk dengan SSO RS' yang mendukung Dark Mode dan notifikasi error SSO."
+            "Penambahan opsi masuk menggunakan akun Single Sign-On (SSO) rumah sakit pada halaman Login.",
+            "Penyelarasan otomatis profil pengguna dan pengelolaan sesi terpadu bersama portal SSO.",
+            "Penyempurnaan antarmuka halaman Login dengan tombol akses SSO yang ringkas dan mendukung Mode Gelap."
         ]
     },
     {
         "version": "2.12.0",
         "date": "2026-12-01",
-        "title": "Minor Release: Redesain & Perbaikan Fungsional Manajemen Pengguna (/manajemen-pengguna) dan Peran & Hak Akses (/hak-akses)",
+        "title": "Minor Release: Pembaruan Antarmuka & Peningkatan Manajemen Pengguna serta Hak Akses",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Perbaikan bug fatal pada edit pengguna (/manajemen-pengguna) akibat konkatenasi objek aturan Password saat kata sandi tidak diubah, serta perbaikan validasi email internal rumah sakit (menghapus ketergantungan DNS eksternal).",
-            "Perbaikan paginasi (WithPagination + auto-reset halaman), perluasan pencarian multi-kolom (username, nama, email, jabatan), penambahan filter status akun (Aktif/Nonaktif), serta proteksi anti-hapus dan anti-nonaktifkan akun sendiri.",
-            "Redesain halaman Manajemen Pengguna (/manajemen-pengguna) dengan header eksekutif, 4 kartu KPI, bilah filter cerdas, tabel modern ber-avatar inisial & badge 'Anda', form 2 kolom, Dark Mode penuh, serta modal !mt-0.",
-            "Perbaikan manajemen Peran & Hak Akses (/hak-akses): sinkronisasi otomatis cache Spatie Permission pada operasi CRUD, penetapan guard_name 'web', perbaikan paginasi, dan proteksi anti-lockout penghapusan peran sendiri.",
-            "Redesain halaman Peran & Hak Akses (/hak-akses) dengan 4 kartu KPI, tabel ber-progress bar cakupan izin & badge pengguna, serta modal matriks izin interaktif dilengkapi pencarian live, penghitung izin terpilih, dan tombol Pilih Semua / Kosongkan."
+            "Redesain halaman Manajemen Pengguna dengan ringkasan metrik, pencarian multi-kriteria, filter status akun, serta dukungan Mode Gelap penuh.",
+            "Penyempurnaan alur pengelolaan akun pengguna, validasi formulir, dan perlindungan akun aktif.",
+            "Redesain halaman Peran & Hak Akses dengan indikator cakupan wewenang, pencarian izin secara langsung, dan kontrol pilih cepat.",
+            "Peningkatan stabilitas paginasi dan konsistensi pembaruan hak akses."
         ]
     },
     {
         "version": "2.11.0",
         "date": "2026-12-01",
-        "title": "Minor Release: Redesain /ralan & Grafik /pendaftaran/rekap, Modal Detail & Sampel Lab, serta Halaman Nilai Kritis Laboratorium",
+        "title": "Minor Release: Pembaruan Layanan Rawat Jalan, Grafik Pendaftaran, & Monitoring Nilai Kritis Laboratorium",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Redesain halaman Data Rawat Jalan (/ralan) dan kartu outpatient-item dengan header eksekutif, pintasan tanggal cepat, panel Filter Lanjutan yang dapat dilipat, tombol Reset, perbaikan filter Jenis Pasien, dan dukungan Dark Mode penuh.",
-            "Redesain tampilan mode Grafik pada Rekap Pendaftaran (/pendaftaran/rekap?mode=grafik) dengan 3 seksi terstruktur, palet warna modern terkurasi, grafik batang horizontal Top 12, serta optimasi Chart.js anti-error.",
-            "Penambahan modal interaktif (!mt-0) pada halaman Pemeriksaan Laboratorium (/laboratorium) untuk menampilkan detail lengkap hasil pemeriksaan (detail_periksa_lab + template_laboratorium), flag normal/abnormal, serta tracking sampel & Turnaround Time (permintaan_lab).",
-            "Peningkatan halaman Rekap Laboratorium (/laboratorium/rekap) dengan panel Analitik Data Sampel & Turnaround Time (TAT: Permintaan -> Sampel -> Hasil) serta pemisahan eksplisit Ralan Poli dan IGD.",
-            "Penambahan halaman baru Monitoring Nilai Kritis Laboratorium (/laboratorium/nilai-kritis) beserta menu sidebar, 4 kartu KPI, Top 8 parameter nilai kritis terbanyak, modal detail hasil, dan Cetak PDF Data Resmi (DomPDF) bertanda tangan Koordinator Unit SIMRS."
+            "Redesain halaman Data Rawat Jalan dengan pintasan tanggal cepat, filter lanjutan yang ringkas, serta dukungan Mode Gelap penuh.",
+            "Pembaruan tampilan mode Grafik pada Rekap Pendaftaran agar lebih rapi, informatif, dan mudah dibaca.",
+            "Penambahan tampilan detail hasil pemeriksaan dan pelacakan sampel pada halaman Layanan Laboratorium.",
+            "Peningkatan halaman Rekap Laboratorium dengan analitik data sampel dan waktu tunggu hasil (Turnaround Time) serta pemisahan Poliklinik dan IGD.",
+            "Penambahan halaman Monitoring Nilai Kritis Laboratorium lengkap dengan ringkasan metrik dan ekspor laporan PDF resmi."
         ]
     },
     {
         "version": "2.10.0",
         "date": "2026-12-01",
-        "title": "Minor Release: Redesain 5 Halaman Operasional Inti (/pasien/rekap, /pendaftaran, /pendaftaran/rekap, /ranap, /laboratorium)",
+        "title": "Minor Release: Pembaruan Antarmuka 5 Halaman Operasional Inti",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Redesain halaman Rekap & Demografi Pasien (/pasien/rekap) dengan 4 kartu KPI eksekutif, strip rincian 8 kelompok usia & gender, mode Dalam Angka berbasis progress bar persentase, serta stabilisasi Chart.js anti-error.",
-            "Redesain halaman Data Pendaftaran (/pendaftaran) beserta komponen kartu registered-patient-item dengan header eksekutif, pintasan periode cepat, panel Filter Lanjutan yang dapat dilipat, tombol Reset, dan dukungan Dark Mode penuh.",
-            "Redesain halaman Rekap Pendaftaran (/pendaftaran/rekap) dengan 5 kartu pemilih periode interaktif, switcher pill modern, kartu rekapitulasi ber-progress bar pada mode Dalam Angka, serta kontainer grafik modern.",
-            "Redesain halaman Data Rawat Inap (/ranap) beserta komponen kartu inpatient-item dengan status perawatan yang jelas, panel Filter Lanjutan yang dapat dilipat, badge bangsal & lama rawat, serta tombol Ekspor CSV dan Cetak PDF Data.",
-            "Redesain halaman Layanan Laboratorium (/laboratorium) beserta komponen kartu laboratory-item dengan pintasan tanggal cepat, auto-reset paginasi, ringkasan total biaya halaman, dan aksen warna status Ralan/Ranap."
+            "Redesain halaman Rekap & Demografi Pasien dengan kartu ringkasan eksekutif dan visualisasi kelompok usia serta gender.",
+            "Redesain halaman Data Pendaftaran dan Rekap Pendaftaran dengan pemilih periode cepat, filter lanjutan, dan dukungan Mode Gelap.",
+            "Redesain halaman Data Rawat Inap dengan tampilan status perawatan yang lebih jelas serta tombol ekspor data.",
+            "Redesain halaman Layanan Laboratorium dengan pintasan periode cepat dan ringkasan halaman."
         ]
     },
     {
         "version": "2.9.0",
         "date": "2026-12-01",
-        "title": "Minor Release: Redesain Total Halaman Data Master Pasien (/pasien) dengan KPI Eksekutif, Smart Filter, & Mode Privasi",
+        "title": "Minor Release: Pembaruan Halaman Data Master Pasien & Mode Privasi",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Redesain total halaman Data Master Pasien (/pasien) dengan tampilan modern, responsif, dan dukungan Dark Mode penuh.",
-            "Penambahan 4 kartu KPI eksekutif master pasien (di-cache 5 menit): Total Master Pasien, Pasien Baru Bulan Ini, Komposisi Gender (Laki-laki vs Perempuan), serta Kedinasan TNI/POLRI & Cakupan BPJS.",
-            "Implementasi Smart Search & Panel Filter Lanjutan yang dapat dilipat lengkap dengan Active Filter Chips yang dapat dihapus individual, tombol Reset Filter, perbaikan duplikasi dropdown Golongan TNI, serta auto-reset paginasi.",
-            "Penambahan fitur Sorting multi-kolom (No. RM, Nama Pasien, Tanggal Lahir, Tanggal Daftar) dan tampilan tabel informatif dengan avatar inisial berbasis gender serta badge penjamin & kedinasan.",
-            "Penambahan tombol toggle Mode Sensor Privasi yang menyamarkan No. RM, Nama Pasien, dan NIK secara konsisten pada layar, ekspor CSV, serta Cetak PDF Data Resmi (DomPDF).",
-            "Pembaruan template Cetak PDF Data Pasien (patient-pdf) berformat landscape A4 formal lengkap dengan info filter aktif, status privasi, kop RS, dan tanda tangan Koordinator Unit SIMRS."
+            "Redesain menyeluruh halaman Data Master Pasien dengan tampilan modern, responsif, dan dukungan Mode Gelap.",
+            "Penambahan ringkasan metrik master pasien, pencarian cerdas, filter lanjutan, serta pengurutan multi-kolom.",
+            "Penambahan Mode Sensor Privasi untuk menyamarkan identitas pasien pada tampilan layar maupun hasil ekspor laporan.",
+            "Pembaruan tata letak cetak laporan PDF Data Pasien."
         ]
     },
     {
         "version": "2.8.0",
         "date": "2026-12-01",
-        "title": "Minor Release: Analitik Efisiensi Durasi, Heatmap Jadwal, & Finansial Kamar Bedah (Operasi Tahap 2)",
+        "title": "Minor Release: Analitik Efisiensi Durasi, Kepadatan Jadwal, & Finansial Kamar Bedah",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Penambahan tab 'Efisiensi & Finansial' pada halaman Rekap & Analitik Operasi (/jadwal-operasi/rekap) sebagai pengembangan Tahap 2 pelayanan kamar bedah.",
-            "Implementasi analisis perbandingan Durasi Rencana (booking_operasi) vs Aktual (laporan_operasi) per kategori pembedahan lengkap dengan metrik On-Time Rate (%), Overrun Rate (%), dan variansi waktu (menit).",
-            "Implementasi visualisasi Heatmap Kepadatan Jadwal Kamar Bedah (Matriks Hari Senin-Minggu x Jam 07:00-21:00) beserta identifikasi slot terpadat dan hari tersibuk.",
-            "Implementasi Analitik Finansial Kamar Bedah dari rincian biaya tabel operasi: Total Pendapatan OK, Rata-rata Billing/Tindakan, Tren Pendapatan adaptif (harian/bulanan), serta Komposisi 5 Komponen Biaya (Jasa Operator, Sewa OK & Alat/Sarpras, Jasa Anestesi, Jasa Tim Bedah/Perawat, Bagian RS).",
-            "Implementasi grafik Pareto Top 10 Paket Operasi Penyumbang Pendapatan Terbesar (kombinasi batang total pendapatan dan garis kontribusi kumulatif %) beserta tabel rincian volume dan rata-rata billing.",
-            "Pembaruan template Cetak PDF Data Resmi (operation-recap-pdf) untuk menyertakan tabel Efisiensi Durasi, Komposisi Biaya Operasi, dan Top 10 Pareto Pendapatan dengan tanda tangan Koordinator Unit SIMRS."
+            "Penambahan tab Efisiensi & Finansial pada halaman Rekap & Analitik Operasi.",
+            "Penyajian analisis perbandingan durasi rencana vs aktual tindakan operasi beserta tingkat ketepatan waktu.",
+            "Penambahan visualisasi peta kepadatan jadwal kamar bedah (hari dan jam sibuk).",
+            "Penambahan ringkasan finansial, komposisi komponen biaya, dan grafik Pareto paket operasi.",
+            "Pembaruan laporan PDF resmi Rekap Operasi dengan rincian efisiensi dan finansial."
         ]
     },
     {
         "version": "2.7.0",
         "date": "2026-12-01",
-        "title": "Minor Release: Visualisasi & Analitik Data Pelayanan Operasi (Kamar Bedah) + Ekspor PDF Resmi",
+        "title": "Minor Release: Visualisasi & Analitik Pelayanan Operasi (Kamar Bedah)",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Pengembangan modul Analitik & Visualisasi Pelayanan Operasi pada halaman Rekap Operasi (/jadwal-operasi/rekap) yang mengagregasi data booking_operasi, operasi, laporan_operasi, dan ruang_ok.",
-            "Penyajian 4 kartu KPI eksekutif kamar bedah: Realisasi Operasi (dipisahkan Ranap, Ralan Poli, dan Ralan IGD), Jadwal Booking OK, Kelengkapan Laporan Operasi & Permintaan PA, serta Rata-rata Durasi Aktual vs Rencana dan Jam Puncak.",
-            "Penambahan grafik Tren Volume Operasi adaptif (granularitas harian jika periode <= 45 hari, bulanan jika > 45 hari) yang membandingkan Realisasi vs Booking.",
-            "Penambahan Funnel Kepatuhan Alur Pelayanan Kamar Bedah (Booking -> Realisasi -> Laporan Operasi) beserta statistik Permintaan Patologi Anatomi (PA).",
-            "Penambahan visualisasi Utilisasi Ruang Kamar Bedah (ruang_ok) lengkap dengan total jam pemakaian serta grafik Distribusi Jam Sibuk (07:00 - 22:00).",
-            "Penambahan grafik Kinerja Top 10 Dokter Operator berbasis kategori pembedahan (Khusus, Besar, Sedang, Kecil) serta analitik Distribusi Jenis Anestesi (dengan normalisasi input teks SIMRS) dan Top Dokter Anestesi.",
-            "Penyediaan fitur Cetak PDF Data Resmi (DomPDF) landscape A4 (operation-recap-pdf) lengkap dengan kop rumah sakit dan tanda tangan Koordinator Unit SIMRS."
+            "Pengembangan modul Analitik & Visualisasi Pelayanan Operasi dengan ringkasan metrik eksekutif kamar bedah.",
+            "Penambahan grafik tren volume operasi, kepatuhan alur pelayanan, dan utilisasi ruang kamar bedah.",
+            "Penambahan analitik kinerja dokter operator berdasarkan kategori tindakan serta distribusi jenis anestesi.",
+            "Penyediaan ekspor laporan PDF resmi untuk Rekap Pelayanan Operasi."
         ]
     },
     {
         "version": "2.6.0",
         "date": "2026-11-30",
-        "title": "Minor Release: Diagram Barber-Johnson Interaktif & Matriks Indikator Efisiensi Tempat Tidur Rawat Inap",
+        "title": "Minor Release: Diagram Barber-Johnson Interaktif & Efisiensi Tempat Tidur Rawat Inap",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Implementasi Diagram Barber-Johnson interaktif berbasis koordinat Cartesius (Sumbu X: TOI dalam hari, Sumbu Y: ALOS dalam hari) pada halaman Matriks Indikator Tahunan (/laporan-indikator).",
-            "Penyajian poligon Daerah Efisiensi Barber-Johnson presisi matematis (perpotongan batas BOR 75-85%, TOI 1-3 hari, ALOS ≥ 3 hari, dan BTO ≥ 30 kali/tahun) dengan arsiran visual hijau semi-transparan.",
-            "Plotting titik sebaran koordinat bulanan (Bulan 1 s.d. 12) dengan diferensiasi status kepatuhan (lingkaran hijau untuk efisien, amber untuk evaluasi) serta titik rekap tahunan menonjol (berlian emas).",
-            "Dukungan garis bantu sudut BOR (50%, 70%, 75%, 85%, dan 90%) serta garis ambang batas TOI (1 dan 3 hari) dengan tombol toggle interaktif.",
-            "Penyediaan switcher mode tampilan grafik: Mode 1 (Tren Waktu Bulanan Deret Waktu) dan Mode 2 (Diagram Barber-Johnson Cartesius).",
-            "Penyajian 4 kartu metrik KPI eksekutif Barber-Johnson: Status Efisiensi Tahunan, Capaian Bulan Efisien (jumlah dan %), Diagnosa Posisi Operasional (Under-utilization / Overcrowded / Seimbang), dan Batas Acuan Efisiensi.",
-            "Tabel rincian evaluasi dan diagnosa Barber-Johnson per bulan lengkap dengan penyebab spesifik di luar standar (misal: BOR rendah, TOI lama).",
-            "Pembaruan cetak PDF data resmi (DomPDF) landscape A4 yang memadukan matriks 6 indikator bulanan, status evaluasi Barber-Johnson, serta tanda tangan pengesahan resmi.",
-            "Standardisasi seluruh tanda tangan laporan resmi (27 berkas template PDF) menggunakan komponen terpusat yang ditandatangani oleh 'Koordinator Unit SIMRS'."
+            "Penambahan Diagram Barber-Johnson interaktif pada halaman Matriks Indikator Tahunan lengkap dengan daerah efisiensi standar.",
+            "Penyediaan pengalih tampilan antara tren bulanan dan Diagram Barber-Johnson beserta evaluasi capaian bulanan dan tahunan.",
+            "Penambahan 4 kartu ringkasan efisiensi tempat tidur dan tabel diagnosa indikator per bulan.",
+            "Pembaruan cetak laporan PDF resmi Matriks Indikator dan penyeragaman format pengesahan laporan."
         ]
     },
     {
         "version": "2.5.1",
         "date": "2026-11-30",
-        "title": "Patch Release: Penambahan Modul Laporan Penggunaan Kamar (Counter) Rawat Inap & Penyesuaian Penamaan Menu Laporan",
+        "title": "Patch Release: Laporan Penggunaan Kamar Rawat Inap & Penyesuaian Menu Laporan",
         "badge": "Patch Release",
         "type": "patch",
         "changeLog": [
-            "Penyesuaian penamaan menu sidebar dan breadcrumb: 'Laporan Pasien' menjadi 'Laporan Rawat Inap' pada kelompok Rawat Inap, serta 'Laporan Pasien' menjadi 'Laporan Rawat Jalan' pada kelompok Rawat Jalan.",
-            "Penambahan tab laporan 'Penggunaan Kamar (Counter)' pada halaman Laporan Rawat Inap (/ranap/laporan) yang menyajikan rekapitulasi komprehensif seluruh kamar dan tempat tidur aktif rumah sakit.",
-            "Penyajian kartu metrik KPI eksekutif penggunaan kamar: Kapasitas Tempat Tidur Aktif, Frekuensi Pemakaian (Counter), Total Hari Perawatan (Bed-Days), Rata-rata ALOS Kamar, dan Okupansi Real-time (Terisi vs Kosong).",
-            "Penyajian ringkasan sebaran penggunaan kamar per kelas perawatan (VVIP, VIP, Kelas 1, 2, 3, HCU, ICU, Isolasi) lengkap dengan counter, lama rawat, dan okupansi.",
-            "Tabel rincian kamar interaktif dengan dukungan penyortiran multi-kolom (Counter Pemakaian, Kode Kamar, Bangsal, Kelas, dan Hari Rawat) serta pencarian fleksibel.",
-            "Implementasi modal dialog drill-down riwayat pasien kamar ber-modifier !mt-0 untuk melihat riwayat pasien (No. Rawat, No. RM, Nama Pasien, Penjamin, Status Kedinasan TNI/POLRI, Tgl Masuk/Keluar, Lama Hari, DPJP, dan Biaya Kamar).",
-            "Penyediaan cetak PDF data berbasis server DomPDF landscape A4 formal (inpatient-room-counter-pdf) lengkap dengan kop RS dan tanda tangan pengesahan.",
-            "Implementasi ekspor berkas Spreadsheet Microsoft Excel (.xlsx) multi-sheet untuk data kamar, sebaran kelas, dan sebaran bangsal."
+            "Penyesuaian penamaan menu Laporan Rawat Inap dan Laporan Rawat Jalan agar lebih jelas.",
+            "Penambahan tab Laporan Penggunaan Kamar (Counter) lengkap dengan metrik okupansi, lama rawat, dan sebaran kelas perawatan.",
+            "Penambahan tampilan detail riwayat pasien per kamar serta ekspor laporan PDF resmi dan Excel."
         ]
     },
     {
         "version": "2.5.0",
         "date": "2026-11-11",
-        "title": "Minor Release: Modul MoM Growth Pasien Rawat Jalan Harian & Bulanan per Poliklinik dan Dokter DPJP",
+        "title": "Minor Release: Analisis Pertumbuhan (MoM Growth) Pasien Rawat Jalan",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Implementasi modul MoM Growth Pasien Rawat Jalan (/ralan/laporan) dengan granularitas adaptif: analisis laju pertumbuhan harian (DoD & MoM tanggal) jika periode bulanan, dan laju pertumbuhan bulanan 12 bulan (MoM & Share %) jika periode tahunan.",
-            "Penyajian pemisahan standar rawat jalan antara Pelayanan Poliklinik (Poli) dan Pelayanan Kegawatdaruratan (IGD) dengan status periksa valid secara eksplisit pada seluruh metrik dan laporan.",
-            "Penyediaan 3 sub-view analisis: Ringkasan Tren Kunjungan RS, Matriks Kunjungan per Poliklinik & IGD, serta Matriks Kunjungan per Dokter DPJP.",
-            "Implementasi kontrol pengalih mode tampilan sel matriks: Pasien & % Growth, Hanya % Growth, dan Hanya Pasien.",
-            "Penyediaan kartu KPI eksekutif komparatif: Total Pasien Ralan, Poli, IGD, Rata-rata Kunjungan Harian/Bulanan, serta Titik Kunjungan Puncak (Peak).",
-            "Penyediaan template ekspor PDF data berbasis server (DomPDF) format landscape A4 (outpatient-mom-pdf) lengkap dengan kop instansi dan tanda tangan formal.",
-            "Implementasi ekspor berkas Spreadsheet Microsoft Excel (.xlsx) multi-sheet untuk ringkasan timeline, matriks poliklinik, dan matriks dokter DPJP."
+            "Penambahan analisis laju pertumbuhan kunjungan Rawat Jalan (harian dan bulanan) dengan pemisahan Poliklinik dan IGD.",
+            "Penyediaan rincian tren kunjungan rumah sakit, matriks per poliklinik, serta matriks per dokter DPJP.",
+            "Penambahan fitur ekspor laporan PDF resmi dan Excel multi-sheet."
         ]
     },
     {
         "version": "2.4.1",
         "date": "2026-11-05",
-        "title": "Patch Release: Tab Data Kunjungan & Pengunjung, Mode Sensor Privasi, Ekspor PDF & Excel, serta Modul MoM Growth Penyakit",
+        "title": "Patch Release: Tab Kunjungan & Pengunjung, Mode Privasi, & Pertumbuhan Kasus Penyakit",
         "badge": "Patch Release",
         "type": "patch",
         "changeLog": [
-            "Penambahan navigasi tab Data Kunjungan Pasien dan Data Pengunjung Unik Pasien pada modul Rekapitulasi Data Penyakit & Morbiditas ICD-10 (/laporan-data-penyakit).",
-            "Implementasi modul Matriks 12 Bulan & Pertumbuhan Month-over-Month (MoM % Growth) Kasus Penyakit dengan kartu KPI eksekutif, deteksi lonjakan kasus (Surveillance Surge Alert), serta 4 sub-view (Penyakit ICD-10, Poliklinik & IGD, Dokter DPJP, dan Tren Bulanan RS).",
-            "Penyajian metrik pertumbuhan MoM (%) pada tabel rekapitulasi data penyakit per bulan saat mode tahunan (Semua Bulan) aktif.",
-            "Implementasi fitur Mode Sensor Privasi: penyamaran 3 digit belakang No. RM (054***) dan huruf tengah nama pasien (Y********H R****I) secara otomatis.",
-            "Penyediaan tombol toggle interaktif Mode Sensor Privasi langsung pada antarmuka web dan modal drilldown rincian pasien.",
-            "Penambahan dialog opsi cetak formal & ekspor data: pengguna dapat memilih format berkas (PDF atau Spreadsheet Excel .xlsx) serta preferensi Mode Sensor Privasi vs Tanpa Sensor.",
-            "Penyediaan template ekspor PDF data berbasis server (DomPDF) untuk Morbiditas, Data Kunjungan (disease-visits-pdf), Data Pengunjung (disease-visitors-pdf), Drilldown Pasien (disease-drilldown-pdf), serta Laporan MoM Growth (disease-mom-pdf).",
-            "Implementasi fitur ekspor Spreadsheet Microsoft Excel (.xlsx) menggunakan PhpSpreadsheet native berformat rapi dan multi-sheet untuk seluruh dataset laporan termasuk Matriks 12 Bulan & MoM Growth."
+            "Penambahan tab Data Kunjungan dan Data Pengunjung Unik pada modul Rekapitulasi Data Penyakit (ICD-10).",
+            "Penambahan matriks pertumbuhan bulanan (MoM Growth) dan deteksi lonjakan kasus penyakit.",
+            "Penambahan Mode Sensor Privasi untuk tampilan layar, detail pasien, serta ekspor laporan PDF dan Excel."
         ]
     },
     {
         "version": "2.4.0",
         "date": "2026-11-02",
-        "title": "Minor Release: Modul Konsistensi & Kepatuhan Pemanfaatan Antrean Online Terintegrasi API BPJS Terapi",
+        "title": "Minor Release: Modul Kepatuhan Pemanfaatan Antrean Online",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Implementasi modul evaluasi Konsistensi dan Kepatuhan Pemanfaatan Antrean Online (/mutu/kepatuhan-antrean) pada kelompok menu Mutu & Akreditasi.",
-            "Penerapan arsitektur Lazy Load Component (Livewire v3) pada seluruh tab antarmuka (OverviewTab, AnnualReportTab, PolyclinicDoctorTab, ConformityTab) dilengkapi placeholder skeleton loader untuk performa rendering optimal.",
-            "Penambahan fitur analisis pertumbuhan Month-over-Month (MoM % Growth) per Poliklinik dan Dokter DPJP (MoM Volume Total, MoM JKN, dan delta poin kepatuhan JKN) baik di antarmuka web maupun laporan cetak PDF formal.",
-            "Penyelarasan tab Laporan Tahunan & MoM agar hanya muncul saat memilih periode 'Semua Bulan (Laporan Tahunan)', dilengkapi tabel rekapitulasi kumulatif tahunan serta drilldown interaktif tren 12 bulan per Poliklinik & Dokter DPJP.",
-            "Integrasi langsung dengan API BPJS Antrean Terapi (/api/v1/bpjs/antrean/report) untuk ringkasan bulanan, rekap harian, rekap poliklinik/dokter, serta audit mismatches.",
-            "Sinkronisasi akurat kanal pendaftaran booking BPJS: JKN (kode B - misal 1.275 pada Okt 2026), Onsite Loket (kode A - 490), dan Onsite APM Mandiri (kode D - 71), total 1.836 antrean.",
-            "Metrik pemanfaatan antrean SEP (99.2% pada Okt 2026) dan kesesuaian booking terhadap penerbitan SEP.",
-            "Pengaturan threshold kepatuhan dinamis (default 60.0% standar BPJS Kesehatan) dengan slider dan input interaktif yang memperbarui seluruh indikator secara live.",
-            "Visualisasi grafik komprehensif: combo bar & line target kepatuhan, donat komposisi pendaftaran, dan stacked bar distribusi kanal top poliklinik.",
-            "Laporan tahunan matriks 12 bulan (Januari-Desember) lengkap dengan perhitungan pertumbuhan Month-over-Month (MoM % Growth) untuk volume total dan JKN.",
-            "Audit kesesuaian data antrean JKN terhadap penerbitan SEP serta validasi nomor referensi terhadap nomor SKDP (pasien kontrol) atau nomor rujukan FKTP/RS.",
-            "Fitur ekspor laporan resmi format PDF berbasis server (DomPDF) berorientasi landscape lengkap dengan ringkasan eksekutif dan tabel rekapitulasi formal."
+            "Penambahan modul evaluasi Konsistensi dan Kepatuhan Pemanfaatan Antrean Online pada kelompok menu Mutu & Akreditasi.",
+            "Penyajian ringkasan bulanan, tren tahunan 12 bulan, pertumbuhan per poliklinik dan dokter DPJP, serta audit kesesuaian antrean.",
+            "Penambahan pengaturan ambang batas kepatuhan dinamis, visualisasi grafik interaktif, dan ekspor laporan PDF resmi."
         ]
     },
     {
         "version": "2.3.0",
         "date": "2026-10-12",
-        "title": "Minor Release: Modul Pengaturan Sistem, Filter Master Data SIMRS, Diagnostik Koneksi & Pemeliharaan",
+        "title": "Minor Release: Modul Pengaturan Sistem & Penyempurnaan Rekap Penyakit",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Implementasi modul Pengaturan Sistem (/pengaturan) menggantikan status under maintenance dengan antarmuka interaktif 4 tab.",
-            "Manajemen filter entitas master data SIMRS Khanza (Poliklinik, Penjab/Asuransi, Dokter DPJP, Kamar, dan Bangsal nonaktif) secara real-time.",
-            "Integrasi kartu diagnostik status koneksi basis data SIMRS Khanza (read-only) dilengkapi informasi host, versi DBMS, dan latensi ping kueri.",
-            "Visualisasi profil instansi rumah sakit dan pratinjau logo resmi dari tabel setting SIMRS Khanza untuk kop surat laporan PDF.",
-            "Utilitas pemeliharaan performa sistem: pembersihan cache aplikasi/kueri/tampilan Blade serta opsi reset konfigurasi ke setelan default.",
-            "Penambahan filter Kasus Khusus Penyakit Jantung (I05-I09, I11, I20-I25, I26-I28, I30-I52) pada modul Rekapitulasi Data Penyakit & Morbiditas (ICD-10).",
-            "Penyajian tabel Rekapitulasi Kasus Penyakit Per Bulan (Januari s.d. Desember) saat filter periode menampilkan Semua Bulan (Tahunan), lengkap dengan rincian layanan Poli/IGD/Ranap, klasifikasi kasus, gender, dan ekspor PDF."
+            "Implementasi modul Pengaturan Sistem dengan pengelolaan filter master data, profil instansi, serta utilitas pemeliharaan sistem.",
+            "Penambahan indikator status koneksi layanan data dan pembaruan profil kop laporan resmi.",
+            "Penambahan filter kasus khusus Penyakit Jantung serta rekapitulasi bulanan tahunan pada modul Rekap Data Penyakit (ICD-10)."
         ]
     },
     {
         "version": "2.2.0",
         "date": "2026-10-12",
-        "title": "Minor Release: Filter Pasien Dinas Rekap Penyakit (ICD-10) & Tindakan (ICD-9), Perbaikan Ikon dan Peta Login",
+        "title": "Minor Release: Filter Pasien Dinas pada Rekap Penyakit & Tindakan serta Penyempurnaan UI",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Penambahan filter Status Dinas (Semua Dinas TNI & POLRI, Personel TNI, Personel POLRI, Non-Dinas/Sipil) pada modul Rekapitulasi Data Penyakit (ICD-10).",
-            "Penambahan filter Status Dinas (Semua Dinas TNI & POLRI, Personel TNI, Personel POLRI, Non-Dinas/Sipil) pada modul Rekapitulasi Data Tindakan (ICD-9-CM).",
-            "Penambahan metrik ringkasan pasien dinas pada kartu KPI serta indikator badge status dinas pada modal drilldown rincian pasien ICD-10 dan ICD-9.",
-            "Penyelarasan parameter filter Status Pasien pada ekspor laporan PDF Rekapitulasi Penyakit dan Rekapitulasi Tindakan.",
-            "Perbaikan nama icon Lucide/Blade-solar invalid menjadi format Solar Iconify yang valid di seluruh modul tampilan antarmuka.",
-            "Penyempurnaan visualisasi peta riwayat login dengan koordinat acuan rumah sakit dan marker interaktif Leaflet pada profil pengguna."
+            "Penambahan filter Status Dinas (TNI, POLRI, dan Non-Dinas) pada modul Rekapitulasi Data Penyakit (ICD-10) dan Tindakan (ICD-9-CM).",
+            "Penyelarasan filter status pasien pada ekspor laporan PDF terkait.",
+            "Penyempurnaan konsistensi ikon antarmuka dan tampilan peta riwayat aktivitas pada profil pengguna."
         ]
     },
     {
         "version": "2.1.2",
         "date": "2026-10-10",
-        "title": "Patch Release: Otomatisasi GitHub Release untuk Setiap Versi",
+        "title": "Patch Release: Otomatisasi Publikasi Catatan Rilis",
         "badge": "Patch Release",
         "type": "patch",
         "changeLog": [
-            "Workflow auto-release kini membuat GitHub Release (bukan hanya tag) berdasarkan keberadaan Release, sehingga tag yang dipush manual tetap menghasilkan Release.",
-            "Backfill otomatis GitHub Release untuk seluruh versi di version.json yang belum memiliki Release, lengkap dengan label versi dan deskripsi."
+            "Penyempurnaan otomatisasi publikasi catatan rilis untuk setiap versi aplikasi."
         ]
     },
     {
         "version": "2.1.1",
         "date": "2026-10-10",
-        "title": "Patch Release: Skill Rilis Versi & Penyelarasan Label Versi",
+        "title": "Patch Release: Penyelarasan Label Versi & Menu Catatan Rilis",
         "badge": "Patch Release",
         "type": "patch",
         "changeLog": [
-            "Penambahan skill version-release agar setiap rilis wajib memuat label versi (badge/type) dan deskripsi (title + changeLog).",
-            "Judul menu Catatan Rilis pada sidebar kini dinamis mengikuti versi aktif dari version.json."
+            "Penyelarasan tampilan label versi dan judul menu Catatan Rilis agar selalu mengikuti versi aktif secara dinamis."
         ]
     },
     {
         "version": "2.1.0",
         "date": "2026-10-10",
-        "title": "Minor Release: Akumulasi Rawat Jalan, Perbaikan Grafik, Rekap Diagnosa & Pasien Dinas IGD",
+        "title": "Minor Release: Akumulasi Rawat Jalan, Rekap Diagnosa, & Pasien Dinas IGD",
         "badge": "Minor Release",
         "type": "minor",
         "changeLog": [
-            "Penambahan akumulasi Total Rawat Jalan (Poli + IGD) di samping rincian Poli dan IGD pada kartu KPI, rekap, dan laporan.",
-            "Perbaikan grafik yang menghilang saat data/tab/filter berubah (wire:ignore, ResizeObserver, dan pembaruan dataset via event Livewire).",
-            "Pelengkapan Laporan Gawat Darurat: tab Rekap Pasien Dinas (TNI/POLRI), Rekap Diagnosa ICD-10, dan ekspor PDF.",
-            "Penambahan tab Rekap Diagnosa Pasien (ICD-10, primer/sekunder) pada Laporan Rawat Jalan, Rawat Inap, dan Gawat Darurat beserta PDF.",
-            "Perbaikan error stdClass pada tab Pasien Dinas Rekap Rawat Inap serta dropdown dokter dan tren pada Laporan IGD."
+            "Penambahan akumulasi Total Rawat Jalan (Poli + IGD) di samping rincian Poliklinik dan IGD pada kartu ringkasan dan laporan.",
+            "Peningkatan stabilitas tampilan grafik saat pergantian filter dan tab.",
+            "Penambahan rekap pasien dinas dan rekap diagnosa (ICD-10) beserta ekspor PDF pada Laporan IGD, Rawat Jalan, dan Rawat Inap."
         ]
     },
     {
         "version": "2.0.0",
         "date": "2026-10-08",
-        "title": "Major Release: Modul Rekap Morbiditas & Prosedur Medis, SPM, Rekapitulasi Pasien Dinas TNI / POLRI",
+        "title": "Major Release: Modul Morbiditas & Prosedur Medis, SPM, serta Rekapitulasi Pasien Dinas TNI / POLRI",
         "badge": "Major Release",
         "type": "major",
         "changeLog": [
-            "Pemisahan eksplisit data pasien dinas antara entitas TNI dan POLRI di seluruh modul aplikasi (Rawat Jalan, Rawat Inap, Ringkasan Pelayanan Medis, Gawat Darurat, Beranda, serta ekspor CSV, Excel, dan PDF laporan).",
-            "Penambahan tab dan agregasi Rekapitulasi Pasien Dinas (TNI / POLRI) pada modul Laporan Pasien Rawat Jalan (Ralan), Rawat Inap (Ranap), dan Ringkasan Pelayanan Medis.",
-            "Klasifikasi kategori personel dinas komprehensif (Militer/Anggota Aktif, ASN/PNS, Keluarga Personel, Purnawirawan) dan sebaran top kesatuan.",
-            "Penambahan modul Rekap Data Tindakan & Prosedur Medis (ICD-9-CM) dengan visualisasi 3 mode, filter kategori bab, drilldown pasien, dan ekspor PDF formal.",
-            "Penambahan modul Rekap Data Penyakit & Morbiditas (ICD-10) lengkap dengan surveilans kasus khusus (ISK, ISPA, TBC, Diare, DBD, Tifoid, Hipertensi, DM, Dispepsia, IDO) serta proporsi kasus baru vs lama.",
-            "Penambahan modul SPM (Standar Pelayanan Minimal) Rumah Sakit beserta visualisasi kepatuhan indikator dan integrasi ikon navigasi.",
-            "Standarisasi pelaporan Rawat Jalan (Ralan) di seluruh modul dengan pemisahan eksplisit antara Poliklinik (Poli) dan Gawat Darurat (IGD).",
-            "Penerapan aturan konsistensi status registrasi periksa (pengecualian status 'Batal' dan 'Belum' pada data Rawat Jalan).",
-            "Pembaruan arsitektur cetak laporan: Larangan keras screen printing (window.print) dan penerapan cetak PDF data berbasis server menggunakan DomPDF.",
-            "Perbaikan mesin visualisasi grafik Chart.js: Mode Bertumpuk (Stacked), Berdampingan (Grouped), dan Total Kasus dengan sinkronisasi real-time Livewire event.",
-            "Penyelarasan antarmuka modal drilldown pasien dengan modifier positioning !mt-0 untuk visibilitas optimal.",
-            "Penambahan halaman resmi Change Log dan pelacakan riwayat versi aplikasi sistem.",
-            "Perapian elemen branding sidebar dan penambahan indikator badge versi aplikasi beserta tautan change log pada halaman login."
+            "Pemisahan data dan pelaporan pasien dinas antara TNI dan POLRI di seluruh modul utama beserta ekspor data.",
+            "Penambahan modul Rekap Data Penyakit & Morbiditas (ICD-10) serta Rekap Data Tindakan & Prosedur Medis (ICD-9-CM).",
+            "Penambahan modul Standar Pelayanan Minimal (SPM) Rumah Sakit beserta visualisasi capaian indikator.",
+            "Standarisasi pelaporan Rawat Jalan (pemisahan Poliklinik dan IGD) serta penyeragaman cetak laporan PDF resmi di seluruh modul.",
+            "Penambahan halaman Catatan Rilis dan indikator versi aplikasi pada halaman Login."
         ]
     },
     {
@@ -302,8 +244,7 @@
         "changeLog": [
             "Penambahan Matriks Indikator Penunjang terintegrasi untuk Laboratorium, Radiologi, dan Farmasi.",
             "Integrasi indikator mutu rumah sakit: INM (Indikator Nasional Mutu), IKP (Insiden Keselamatan Pasien), dan PPI.",
-            "Peningkatan filter analitik periode tahunan dan tren bulanan komparatif.",
-            "Pengoptimalan sistem kueri agregasi database SIMRS untuk performa kueri skala besar."
+            "Peningkatan filter analitik periode tahunan, tren bulanan komparatif, serta optimasi performa agregasi data."
         ]
     },
     {
@@ -313,11 +254,8 @@
         "badge": "Feature Update",
         "type": "minor",
         "changeLog": [
-            "Penambahan modul Rekapitulasi Pelayanan Laboratorium (PK, PA, MB) dan pemantauan nilai kritis.",
-            "Penambahan modul Rekapitulasi Pelayanan Radiologi dan rincian pemeriksaan diagnostik.",
-            "Penambahan modul Jadwal dan Rekapitulasi Tindakan Operasi (Kamar Operasi / OK).",
-            "Penambahan modul Rekapitulasi Resep dan Manajemen Stok Obat Farmasi.",
-            "Penyelarasan hak akses (Role & Permission) berbasis Spatie Laravel Permission."
+            "Penambahan modul Rekapitulasi Pelayanan Laboratorium, Radiologi, Farmasi, serta Jadwal & Rekapitulasi Tindakan Operasi.",
+            "Penyelarasan sistem pengelolaan peran dan hak akses pengguna."
         ]
     },
     {
@@ -327,10 +265,8 @@
         "badge": "Feature Update",
         "type": "minor",
         "changeLog": [
-            "Implementasi Matriks Indikator Barber-Johnson (BOR, ALOS, TOI, BTO, NDR, GDR).",
-            "Monitoring kapasitas tempat tidur (Bed Occupancy) dan status ketersediaan kamar rawat inap real-time.",
-            "Penyempurnaan modul pelaporan Rawat Inap dan sensus harian pasien.",
-            "Peningkatan tema antarmuka: Dukungan penuh Dark Mode dan perbaikan kontras UI."
+            "Implementasi Matriks Indikator Barber-Johnson (BOR, ALOS, TOI, BTO, NDR, GDR) dan pemantauan ketersediaan kamar rawat inap.",
+            "Penyempurnaan modul pelaporan Rawat Inap, sensus harian, dan dukungan Mode Gelap."
         ]
     },
     {
@@ -340,10 +276,8 @@
         "badge": "Feature Update",
         "type": "minor",
         "changeLog": [
-            "Penambahan modul Laporan & Rekapitulasi Pelayanan Rawat Jalan.",
-            "Pemantauan beban kunjungan per poliklinik spesialis dan dokter penanggung jawab (DPJP).",
-            "Pencatatan pelayanan kegawatdaruratan Instalasi Gawat Darurat (IGD).",
-            "Ekspor data laporan tabel ke format spreadsheet dan dokumen cetak."
+            "Penambahan modul Laporan & Rekapitulasi Pelayanan Rawat Jalan, Poliklinik Spesialis, dan IGD.",
+            "Pemantauan beban kunjungan per poliklinik dan dokter penanggung jawab (DPJP) serta ekspor laporan."
         ]
     },
     {
@@ -354,7 +288,7 @@
         "type": "minor",
         "changeLog": [
             "Penambahan modul registrasi dan rekapitulasi pendaftaran pasien baru vs lama.",
-            "Distribusi demografi pengunjung berdasarkan kelompok umur, jenis kelamin, wilayah, dan jenis penjamin (BPJS, Umum, Asuransi Swasta).",
+            "Distribusi demografi pengunjung berdasarkan kelompok umur, jenis kelamin, wilayah, dan penjamin.",
             "Integrasi pencarian cepat rekam medis pasien."
         ]
     },
@@ -365,7 +299,7 @@
         "badge": "Initial Release",
         "type": "major",
         "changeLog": [
-            "Inisialisasi fondasi sistem dashboard SIMRS berbasis Laravel dan Livewire.",
+            "Inisialisasi fondasi sistem Dashboard SIMRS.",
             "Modul dasar data pasien, penjamin, dan rekapitulasi pendaftaran awal.",
             "Sistem autentikasi pengguna, manajemen hak akses, dan tata letak navigasi utama."
         ]

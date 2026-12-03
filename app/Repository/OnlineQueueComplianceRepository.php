@@ -96,7 +96,14 @@ class OnlineQueueComplianceRepository
         $compliant = (int) ($data['totals']['compliant'] ?? 0);
         $nonCompliant = (int) ($data['totals']['non_compliant'] ?? 0);
         $sepValidityPct = (float) ($data['totals']['sep_validity_percent'] ?? 0.0);
-        $utilizationPct = (float) ($data['utilization']['utilization_percent'] ?? 0.0);
+
+        // API Terapi terbaru mengganti `utilization` dengan `registration_coverage`
+        $regCoverage = is_array($data['registration_coverage'] ?? null) ? $data['registration_coverage'] : [];
+        $totalRegistrations = (int) ($regCoverage['total_registrations'] ?? ($data['utilization']['total_outpatient_sep'] ?? 0));
+        $withQueue = (int) ($regCoverage['with_queue'] ?? ($data['utilization']['sep_with_queue'] ?? 0));
+        $withoutQueue = (int) ($regCoverage['without_queue'] ?? ($data['utilization']['sep_without_queue'] ?? 0));
+        $withQueuePct = (float) ($regCoverage['with_queue_percent'] ?? ($data['utilization']['utilization_percent'] ?? 0.0));
+        $withoutQueuePct = (float) ($regCoverage['without_queue_percent'] ?? ($data['utilization']['without_queue_percent'] ?? 0.0));
 
         return [
             'total_ralan' => $totalRalan,
@@ -117,13 +124,28 @@ class OnlineQueueComplianceRepository
             'compliant' => $compliant,
             'non_compliant' => $nonCompliant,
             'sep_validity_pct' => $sepValidityPct,
-            'utilization_pct' => $utilizationPct,
+            'utilization_pct' => $withQueuePct,
+            'data_coverage' => [
+                'dates_with_data' => (int) ($data['data_coverage']['dates_with_data'] ?? 0),
+                'dates_in_month' => (int) ($data['data_coverage']['dates_in_month'] ?? 0),
+            ],
+            'registration_coverage' => [
+                'total_registrations' => $totalRegistrations,
+                'with_queue' => $withQueue,
+                'without_queue' => $withoutQueue,
+                'with_queue_percent' => $withQueuePct,
+                'without_queue_percent' => $withoutQueuePct,
+            ],
+            'processing_time' => [
+                'total_avg' => $data['processing_time']['total_avg'] ?? null,
+                'stages' => $data['processing_time']['stages'] ?? [],
+            ],
             'conformity' => [
                 'total' => $totalRalan,
                 'sesuai' => $compliant,
                 'tidak' => $nonCompliant,
                 'dengan_sep' => (int) ($data['totals']['with_sep'] ?? 0),
-                'tanpa_sep' => (int) ($data['utilization']['sep_without_queue'] ?? 0),
+                'tanpa_sep' => $withoutQueue,
                 'pct_sesuai' => $totalRalan > 0 ? round(($compliant / $totalRalan) * 100, 2) : 0.0,
                 'pct_valid_sep' => $sepValidityPct,
             ],
@@ -386,7 +408,8 @@ class OnlineQueueComplianceRepository
             $jkn = (int) ($row['channels']['jkn'] ?? 0);
             $loket = (int) ($row['channels']['onsite_counter'] ?? 0);
             $apm = (int) ($row['channels']['onsite_apm'] ?? 0);
-            $total = $jkn + $loket + $apm;
+            $other = (int) ($row['channels']['other'] ?? 0);
+            $total = $jkn + $loket + $apm + $other;
             $pctJkn = $total > 0 ? round(($jkn / $total) * 100, 2) : 0.0;
 
             $results[] = [
@@ -458,14 +481,26 @@ class OnlineQueueComplianceRepository
                     ? round($pctJkn - $prevPctJkn, 2)
                     : null;
 
+                $participants = (int) ($r['participants'] ?? 0);
+                $nonJkn = max(0, $total - $participants);
+                $cancelled = (int) ($r['statuses']['cancelled'] ?? 0);
+                $done = (int) ($r['statuses']['done'] ?? 0);
+                $active = (int) ($r['statuses']['active'] ?? 0);
+
                 return [
                     'kd_poli' => $r['polyclinic']['bpjs_code'] ?? '-',
-                    'nm_poli' => $r['polyclinic']['name'] ?? '-',
+                    'nm_poli' => ($r['polyclinic']['name'] ?? null) ?: ($r['polyclinic']['bpjs_code'] ?? '-'),
                     'kd_dokter' => $r['doctor']['bpjs_code'] ?? '-',
-                    'nm_dokter' => $r['doctor']['name'] ?? '-',
+                    'nm_dokter' => ($r['doctor']['name'] ?? null) ?: ($r['doctor']['bpjs_code'] ?? '-'),
                     'total' => $total,
                     'jkn' => $jkn,
                     'pct_jkn' => $pctJkn,
+                    'participants' => $participants,
+                    'non_jkn' => $nonJkn,
+                    'participant_percent' => (float) ($r['participant_percent'] ?? ($total > 0 ? round(($participants / $total) * 100, 1) : 0.0)),
+                    'cancelled' => $cancelled,
+                    'done' => $done,
+                    'active' => $active,
                     'loket' => $loket,
                     'pct_loket' => $pctLoket,
                     'apm' => $apm,
@@ -543,6 +578,52 @@ class OnlineQueueComplianceRepository
         return [
             'total' => (int) ($meta['total'] ?? count($filtered)),
             'rows' => $filtered->values()->toArray(),
+        ];
+    }
+
+    /**
+     * Dapatkan daftar Registrasi Rawat Jalan Tanpa Antrean dari endpoint baru API Terapi
+     * beserta ringkasan per poliklinik dan per alasan.
+     */
+    public static function getRegistrationsWithoutQueue(
+        int $year,
+        ?int $month = null,
+        ?string $reasonFilter = null,
+        int $limit = 20,
+        int $offset = 0
+    ): array {
+        $monthStr = $month ? sprintf('%04d-%02d', $year, $month) : sprintf('%04d-%02d', $year, (int) date('m'));
+        $page = (int) floor($offset / max(1, $limit)) + 1;
+
+        $res = self::client()->getRegistrationWithoutQueue($monthStr, $page, $limit);
+        $rawRows = is_array($res['data'] ?? null) ? $res['data'] : [];
+        $meta = is_array($res['meta'] ?? null) ? $res['meta'] : [];
+
+        $rows = collect($rawRows)
+            ->when(filled($reasonFilter), fn($c) => $c->filter(fn($r) => ($r['reason'] ?? '') === $reasonFilter))
+            ->map(function ($r) {
+                return [
+                    'no_rawat' => $r['no_rawat'] ?? '-',
+                    'registration_date' => $r['registration_date'] ?? '-',
+                    'registration_time' => $r['registration_time'] ?? '-',
+                    'polyclinic_name' => $r['polyclinic_name'] ?? '-',
+                    'doctor_name' => $r['doctor_name'] ?? '-',
+                    'patient_type' => $r['patient_type'] ?? 'non_jkn',
+                    'channel' => $r['channel'] ?? 'other',
+                    'has_sep' => (bool) ($r['has_sep'] ?? false),
+                    'reason' => $r['reason'] ?? 'unknown',
+                    'reason_label' => $r['reason_label'] ?? '-',
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'total' => (int) ($meta['total'] ?? count($rows)),
+            'last_page' => (int) ($meta['last_page'] ?? 1),
+            'rows' => $rows,
+            'summary_by_polyclinic' => is_array($res['summary_by_polyclinic'] ?? null) ? $res['summary_by_polyclinic'] : [],
+            'summary_by_reason' => is_array($res['summary_by_reason'] ?? null) ? $res['summary_by_reason'] : [],
         ];
     }
 }

@@ -260,6 +260,49 @@ class TerapiAntreanApiClient
     }
 
     /**
+     * Daftar registrasi Rawat Jalan pada poli termapping BPJS yang tidak memiliki antrean,
+     * beserta ringkasan per poliklinik dan per alasan.
+     * GET /api/v1/bpjs/antrean/report/registration-without-queue?month=YYYY-MM&page=1&per_page=50
+     */
+    public function getRegistrationWithoutQueue(string $month, int $page = 1, int $perPage = 50): array
+    {
+        $cacheKey = "terapi_antrean_reg_without_queue_{$month}_{$page}_{$perPage}";
+        return Cache::remember($cacheKey, 300, function () use ($month, $page, $perPage) {
+            try {
+                $res = $this->client()->get("{$this->baseUrl}/api/v1/bpjs/antrean/report/registration-without-queue", [
+                    'month' => $month,
+                    'page' => $page,
+                    'per_page' => $perPage,
+                ]);
+
+                if ($res->status() === 401) {
+                    $this->getToken(true);
+                    $res = $this->client()->get("{$this->baseUrl}/api/v1/bpjs/antrean/report/registration-without-queue", [
+                        'month' => $month,
+                        'page' => $page,
+                        'per_page' => $perPage,
+                    ]);
+                }
+
+                return [
+                    'data' => $res->json('data') ?? [],
+                    'meta' => $res->json('meta') ?? [],
+                    'summary_by_polyclinic' => $res->json('summary_by_polyclinic') ?? [],
+                    'summary_by_reason' => $res->json('summary_by_reason') ?? [],
+                ];
+            } catch (\Throwable $e) {
+                Log::error('TerapiAntreanApiClient: Gagal mengambil registration-without-queue', ['month' => $month, 'error' => $e->getMessage()]);
+                return [
+                    'data' => [],
+                    'meta' => [],
+                    'summary_by_polyclinic' => [],
+                    'summary_by_reason' => [],
+                ];
+            }
+        });
+    }
+
+    /**
      * Bersihkan cache data antrean untuk bulan tertentu
      */
     public function clearMonthCache(string $month): void
@@ -269,7 +312,12 @@ class TerapiAntreanApiClient
         Cache::forget("terapi_antrean_polyclinic_{$month}_total");
         Cache::forget("terapi_antrean_doctor_{$month}_total");
         Cache::forget("terapi_antrean_poly_doctor_{$month}_total");
+        Cache::forget("terapi_antrean_mismatches_{$month}_1_20");
+        Cache::forget("terapi_antrean_mismatches_{$month}_1_50");
         Cache::forget("terapi_antrean_mismatches_{$month}_1_100");
+        Cache::forget("terapi_antrean_reg_without_queue_{$month}_1_20");
+        Cache::forget("terapi_antrean_reg_without_queue_{$month}_1_50");
+        Cache::forget("terapi_antrean_reg_without_queue_{$month}_1_100");
     }
 }
 

@@ -200,11 +200,25 @@
     </div>
 
     {{-- CATATAN PENJELASAN METRIK & SUMBER DATA --}}
-    <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-100/80 border border-slate-200 dark:bg-slate-800/40 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-400">
-        <span class="icon-[solar--info-circle-bold] size-4 text-emerald-600 dark:text-emerald-400 shrink-0"></span>
-        <span>
-            <strong>Basis Pelayanan Pasien BPJS Terintegrasi:</strong> Data bersumber langsung dari <strong>API BPJS Antrean Terapi (/api/v1/bpjs/antrean/report)</strong>. Menyajikan pemanfaatan antrean Mobile JKN (Kode B), Onsite Loket (A), dan APM (D) beserta validitas penerbitan SEP rawat jalan.
-        </span>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-4 py-2.5 rounded-xl bg-slate-100/80 border border-slate-200 dark:bg-slate-800/40 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-400">
+        <div class="flex items-center gap-2.5">
+            <span class="icon-[solar--info-circle-bold] size-4 text-emerald-600 dark:text-emerald-400 shrink-0"></span>
+            <span>
+                <strong>Basis Pelayanan Pasien BPJS Terintegrasi:</strong> Data bersumber langsung dari <strong>API Antrean Online Terapi</strong>. Menyajikan pemanfaatan Mobile JKN (Kode B), Onsite Loket (A), APM (D), cakupan antrean registrasi, dan validitas SEP rawat jalan.
+            </span>
+        </div>
+        @if (($summary['registration_coverage']['total_registrations'] ?? 0) > 0)
+            <div class="flex items-center gap-2 shrink-0 text-[11px] font-bold">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                    Cakupan Antrean: {{ $summary['registration_coverage']['with_queue_percent'] }}%
+                </span>
+                @if (($summary['processing_time']['total_avg'] ?? null) !== null)
+                    <span class="px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-300">
+                        Rata-rata Proses: {{ $summary['processing_time']['total_avg'] }} mnt
+                    </span>
+                @endif
+            </div>
+        @endif
     </div>
 
     {{-- NAVIGASI TAB MODUL --}}
@@ -236,6 +250,17 @@
             @if (($summary['conformity']['tidak'] ?? 0) > 0)
                 <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-bold">
                     {{ $summary['conformity']['tidak'] }}
+                </span>
+            @endif
+        </button>
+
+        <button wire:click="setTab('tanpa_antrean')"
+            class="px-4 py-2.5 text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap {{ $activeTab === 'tanpa_antrean' ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white' }}">
+            <span class="icon-[solar--clipboard-remove-bold] size-4"></span>
+            <span>Registrasi Tanpa Antrean</span>
+            @if (($summary['registration_coverage']['without_queue'] ?? 0) > 0)
+                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500 text-white font-bold">
+                    {{ number_format($summary['registration_coverage']['without_queue']) }}
                 </span>
             @endif
         </button>
@@ -273,6 +298,12 @@
                 :kd-poli="$selectedPolyclinic"
                 :filter-status="$conformityFilter"
                 :key="'tab-kesesuaian-'.$selectedYear.'-'.$selectedMonth.'-'.$selectedPolyclinic.'-'.$conformityFilter"
+                lazy />
+        @elseif ($activeTab === 'tanpa_antrean')
+            <livewire:online-queue.tabs.registration-without-queue-tab
+                :year="$selectedYear"
+                :month="$selectedMonth !== '' ? (int) $selectedMonth : null"
+                :key="'tab-tanpa-antrean-'.$selectedYear.'-'.$selectedMonth"
                 lazy />
         @endif
     </div>

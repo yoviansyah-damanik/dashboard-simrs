@@ -26,16 +26,17 @@
                     <th class="py-3 px-3">No</th>
                     <th class="py-3 px-3">Poliklinik</th>
                     <th class="py-3 px-3">Dokter Penanggung Jawab</th>
-                    <th class="py-3 px-3 text-right">Total Pasien</th>
+                    <th class="py-3 px-3 text-right">Total</th>
                     <th class="py-3 px-3 text-center">MoM Total</th>
-                    <th class="py-3 px-3 text-right text-violet-700 dark:text-violet-400">JKN (Kode B)</th>
+                    <th class="py-3 px-3 text-right text-violet-700 dark:text-violet-400">Mobile JKN</th>
                     <th class="py-3 px-3 text-center text-violet-700 dark:text-violet-400">% JKN</th>
                     <th class="py-3 px-3 text-center text-violet-700 dark:text-violet-400">MoM JKN</th>
                     <th class="py-3 px-3 text-center text-violet-700 dark:text-violet-400">&Delta; % JKN</th>
+                    <th class="py-3 px-3 text-right text-emerald-700 dark:text-emerald-400">Peserta JKN</th>
+                    <th class="py-3 px-3 text-right text-amber-700 dark:text-amber-400">Non JKN</th>
                     <th class="py-3 px-3 text-right text-sky-700 dark:text-sky-400">Loket (A)</th>
                     <th class="py-3 px-3 text-right text-teal-700 dark:text-teal-400">APM (D)</th>
-                    <th class="py-3 px-3 text-right">Onsite Total</th>
-                    <th class="py-3 px-3 text-center">% Onsite</th>
+                    <th class="py-3 px-3 text-right text-rose-600 dark:text-rose-400">Batal</th>
                     <th class="py-3 px-3 text-center">Status</th>
                 </tr>
             </thead>
@@ -100,14 +101,21 @@
                             @endif
                         </td>
 
+                        <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 dark:text-emerald-400">
+                            {{ number_format($row['participants'] ?? 0) }}
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-semibold text-amber-700 dark:text-amber-400">
+                            {{ number_format($row['non_jkn'] ?? 0) }}
+                        </td>
                         <td class="py-2.5 px-3 text-right text-sky-700 dark:text-sky-400">
                             {{ number_format($row['loket']) }}
                         </td>
                         <td class="py-2.5 px-3 text-right text-teal-700 dark:text-teal-400">
                             {{ number_format($row['apm']) }}
                         </td>
-                        <td class="py-2.5 px-3 text-right font-semibold">{{ number_format($row['onsite']) }}</td>
-                        <td class="py-2.5 px-3 text-center text-slate-400">{{ $row['pct_onsite'] }}%</td>
+                        <td class="py-2.5 px-3 text-right font-semibold text-rose-600 dark:text-rose-400">
+                            {{ number_format($row['cancelled'] ?? 0) }}
+                        </td>
                         <td class="py-2.5 px-3 text-center">
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black {{ $row['is_patuh'] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300' }}">
                                 {{ $row['is_patuh'] ? 'PATUH' : 'BELUM' }}
@@ -116,12 +124,42 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="14" class="py-8 text-center text-slate-400">
+                        <td colspan="15" class="py-8 text-center text-slate-400">
                             Tidak ada data untuk poliklinik pada periode terpilih.
                         </td>
                     </tr>
                 @endforelse
             </tbody>
+            @if (!empty($polyclinicRows))
+                @php
+                    $accTotal = collect($polyclinicRows)->sum('total');
+                    $accJkn = collect($polyclinicRows)->sum('jkn');
+                    $accParticipants = collect($polyclinicRows)->sum('participants');
+                    $accNonJkn = collect($polyclinicRows)->sum('non_jkn');
+                    $accLoket = collect($polyclinicRows)->sum('loket');
+                    $accApm = collect($polyclinicRows)->sum('apm');
+                    $accCancelled = collect($polyclinicRows)->sum('cancelled');
+                    $accPctJkn = $accTotal > 0 ? round(($accJkn / $accTotal) * 100, 2) : 0.0;
+                @endphp
+                <tfoot>
+                    <tr class="border-t-2 border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/80 font-black text-slate-800 dark:text-white">
+                        <td colspan="3" class="py-3 px-3 uppercase tracking-wider text-[11px]">Akumulasi Total</td>
+                        <td class="py-3 px-3 text-right">{{ number_format($accTotal) }}</td>
+                        <td class="py-3 px-3 text-center text-slate-400">-</td>
+                        <td class="py-3 px-3 text-right text-violet-700 dark:text-violet-400">{{ number_format($accJkn) }}</td>
+                        <td class="py-3 px-3 text-center {{ $accPctJkn >= $threshold ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">{{ $accPctJkn }}%</td>
+                        <td colspan="2" class="py-3 px-3 text-center text-slate-400">-</td>
+                        <td class="py-3 px-3 text-right text-emerald-700 dark:text-emerald-400">{{ number_format($accParticipants) }}</td>
+                        <td class="py-3 px-3 text-right text-amber-700 dark:text-amber-400">{{ number_format($accNonJkn) }}</td>
+                        <td class="py-3 px-3 text-right text-sky-700 dark:text-sky-400">{{ number_format($accLoket) }}</td>
+                        <td class="py-3 px-3 text-right text-teal-700 dark:text-teal-400">{{ number_format($accApm) }}</td>
+                        <td class="py-3 px-3 text-right text-rose-600 dark:text-rose-400">{{ number_format($accCancelled) }}</td>
+                        <td class="py-3 px-3 text-center text-[10px]">
+                            {{ $accPctJkn >= $threshold ? 'PATUH' : 'BELUM' }}
+                        </td>
+                    </tr>
+                </tfoot>
+            @endif
         </table>
     </div>
 </div>

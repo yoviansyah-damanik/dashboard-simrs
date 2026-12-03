@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.15.0",
+        "date": "2026-12-03",
+        "title": "Minor Release: Pembaruan Modul Kepatuhan Antrean Online (Registrasi Tanpa Antrean & Rincian Kepesertaan)",
+        "badge": "Minor Release",
+        "type": "minor",
+        "changeLog": [
+            "Penambahan tab Registrasi Tanpa Antrean pada modul Kepatuhan Antrean Online lengkap dengan ringkasan cakupan antrean, klasifikasi alasan, dan sebaran per poliklinik.",
+            "Penambahan rincian kepesertaan (Peserta JKN vs Non JKN), jumlah antrean batal, dan baris akumulasi total pada tabel Breakdown Poliklinik & Dokter.",
+            "Penyelarasan indikator cakupan antrean registrasi dan rata-rata waktu proses pelayanan dengan pembaruan layanan integrasi terbaru."
+        ]
+    },
+    {
         "version": "2.14.0",
         "date": "2026-12-01",
         "title": "Minor Release: Dukungan Struktur Peran Berjenjang (3 Level) Terintegrasi SSO",

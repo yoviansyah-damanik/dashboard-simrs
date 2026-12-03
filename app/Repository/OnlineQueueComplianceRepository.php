@@ -17,6 +17,77 @@ class OnlineQueueComplianceRepository
     }
 
     /**
+     * Memeriksa apakah bulan (YYYY-MM) adalah bulan berjalan saat ini.
+     */
+    protected static function isCurrentMonth(string $monthStr): bool
+    {
+        return $monthStr === now()->format('Y-m');
+    }
+
+    /**
+     * Memeriksa apakah bulan (YYYY-MM) berada di masa depan (setelah bulan berjalan).
+     */
+    protected static function isFutureMonth(string $monthStr): bool
+    {
+        return $monthStr > now()->format('Y-m');
+    }
+
+    /**
+     * Agregasi data harian dari API Terapi dibatasi maksimal s.d. tanggal hari ini
+     * agar booking tanggal masa depan pada bulan berjalan tidak ikut dihitung.
+     */
+    protected static function aggregateDailyUpToToday(string $monthStr): ?array
+    {
+        $dailyRows = self::client()->getDaily($monthStr);
+        if (empty($dailyRows)) {
+            return null;
+        }
+
+        $today = now()->format('Y-m-d');
+        $jkn = 0;
+        $loket = 0;
+        $apm = 0;
+        $other = 0;
+        $compliant = 0;
+        $nonCompliant = 0;
+        $datesWithData = 0;
+
+        foreach ($dailyRows as $row) {
+            $date = (string) ($row['date'] ?? '');
+            if ($date === '' || $date > $today) {
+                continue;
+            }
+
+            $rJkn = (int) ($row['channels']['jkn'] ?? 0);
+            $rLoket = (int) ($row['channels']['onsite_counter'] ?? 0);
+            $rApm = (int) ($row['channels']['onsite_apm'] ?? 0);
+            $rOther = (int) ($row['channels']['other'] ?? 0);
+
+            $jkn += $rJkn;
+            $loket += $rLoket;
+            $apm += $rApm;
+            $other += $rOther;
+            $compliant += (int) ($row['compliant'] ?? 0);
+            $nonCompliant += (int) ($row['non_compliant'] ?? 0);
+
+            if (($rJkn + $rLoket + $rApm + $rOther) > 0) {
+                $datesWithData++;
+            }
+        }
+
+        return [
+            'total' => $jkn + $loket + $apm + $other,
+            'jkn' => $jkn,
+            'loket' => $loket,
+            'apm' => $apm,
+            'other' => $other,
+            'compliant' => $compliant,
+            'non_compliant' => $nonCompliant,
+            'dates_with_data' => $datesWithData,
+        ];
+    }
+
+    /**
      * Dapatkan daftar tahun yang tersedia
      */
     public static function getAvailableYears(): array
@@ -60,16 +131,42 @@ class OnlineQueueComplianceRepository
     public static function getSummary(int $year, ?int $month = null, ?string $kdPoli = null, float $threshold = 60.0): array
     {
         $monthStr = $month ? sprintf('%04d-%02d', $year, $month) : sprintf('%04d-%02d', $year, (int) date('m'));
-        $data = self::client()->getSummary($monthStr);
+        $isCurrent = self::isCurrentMonth($monthStr);
+        $cutoffDate = $isCurrent ? now()->format('Y-m-d') : null;
+
+        // Jangan hitung bulan masa depan
+        if (self::isFutureMonth($monthStr)) {
+            $data = [];
+        } else {
+            $data = self::client()->getSummary($monthStr);
+        }
 
         $totalRalan = (int) ($data['totals']['queues'] ?? 0);
         $totalJkn = (int) ($data['channels']['jkn']['count'] ?? 0);
         $totalLoket = (int) ($data['channels']['onsite_counter']['count'] ?? 0);
         $totalApm = (int) ($data['channels']['onsite_apm']['count'] ?? 0);
         $totalLainnya = (int) ($data['channels']['other']['count'] ?? 0);
+        $compliant = (int) ($data['totals']['compliant'] ?? 0);
+        $nonCompliant = (int) ($data['totals']['non_compliant'] ?? 0);
+        $datesWithData = (int) ($data['data_coverage']['dates_with_data'] ?? 0);
+
+        // Jika bulan berjalan dan tidak difilter per poliklinik, agregasi harian s.d. hari ini saja
+        if ($isCurrent && !$kdPoli) {
+            $capped = self::aggregateDailyUpToToday($monthStr);
+            if ($capped !== null) {
+                $totalRalan = $capped['total'];
+                $totalJkn = $capped['jkn'];
+                $totalLoket = $capped['loket'];
+                $totalApm = $capped['apm'];
+                $totalLainnya = $capped['other'];
+                $compliant = $capped['compliant'];
+                $nonCompliant = $capped['non_compliant'];
+                $datesWithData = $capped['dates_with_data'];
+            }
+        }
 
         // Jika filter poliklinik aktif, ambil agregat khusus poliklinik tersebut
-        if ($kdPoli) {
+        if ($kdPoli && !self::isFutureMonth($monthStr)) {
             $polyData = self::client()->getPolyclinic($monthStr);
             $selected = collect($polyData)->firstWhere('polyclinic.bpjs_code', $kdPoli);
             if ($selected) {
@@ -93,8 +190,6 @@ class OnlineQueueComplianceRepository
         $isPatuh = $pctJkn >= $threshold;
         $gapThreshold = round($pctJkn - $threshold, 2);
 
-        $compliant = (int) ($data['totals']['compliant'] ?? 0);
-        $nonCompliant = (int) ($data['totals']['non_compliant'] ?? 0);
         $sepValidityPct = (float) ($data['totals']['sep_validity_percent'] ?? 0.0);
 
         // API Terapi terbaru mengganti `utilization` dengan `registration_coverage`
@@ -106,6 +201,7 @@ class OnlineQueueComplianceRepository
         $withoutQueuePct = (float) ($regCoverage['without_queue_percent'] ?? ($data['utilization']['without_queue_percent'] ?? 0.0));
 
         return [
+            'cutoff_date' => $cutoffDate,
             'total_ralan' => $totalRalan,
             'total_jkn' => $totalJkn,
             'total_loket' => $totalLoket,
@@ -126,7 +222,7 @@ class OnlineQueueComplianceRepository
             'sep_validity_pct' => $sepValidityPct,
             'utilization_pct' => $withQueuePct,
             'data_coverage' => [
-                'dates_with_data' => (int) ($data['data_coverage']['dates_with_data'] ?? 0),
+                'dates_with_data' => $datesWithData,
                 'dates_in_month' => (int) ($data['data_coverage']['dates_in_month'] ?? 0),
             ],
             'registration_coverage' => [
@@ -171,14 +267,35 @@ class OnlineQueueComplianceRepository
 
         foreach ($monthNames as $mNum => $mName) {
             $monthStr = sprintf('%04d-%02d', $year, $mNum);
-            $summary = self::client()->getSummary($monthStr);
 
-            $total = (int) ($summary['totals']['queues'] ?? 0);
-            $jkn = (int) ($summary['channels']['jkn']['count'] ?? 0);
-            $loket = (int) ($summary['channels']['onsite_counter']['count'] ?? 0);
-            $apm = (int) ($summary['channels']['onsite_apm']['count'] ?? 0);
+            if (self::isFutureMonth($monthStr)) {
+                $total = 0;
+                $jkn = 0;
+                $loket = 0;
+                $apm = 0;
+            } elseif (self::isCurrentMonth($monthStr) && !$kdPoli) {
+                $capped = self::aggregateDailyUpToToday($monthStr);
+                if ($capped !== null) {
+                    $total = $capped['total'];
+                    $jkn = $capped['jkn'];
+                    $loket = $capped['loket'];
+                    $apm = $capped['apm'];
+                } else {
+                    $summary = self::client()->getSummary($monthStr);
+                    $total = (int) ($summary['totals']['queues'] ?? 0);
+                    $jkn = (int) ($summary['channels']['jkn']['count'] ?? 0);
+                    $loket = (int) ($summary['channels']['onsite_counter']['count'] ?? 0);
+                    $apm = (int) ($summary['channels']['onsite_apm']['count'] ?? 0);
+                }
+            } else {
+                $summary = self::client()->getSummary($monthStr);
+                $total = (int) ($summary['totals']['queues'] ?? 0);
+                $jkn = (int) ($summary['channels']['jkn']['count'] ?? 0);
+                $loket = (int) ($summary['channels']['onsite_counter']['count'] ?? 0);
+                $apm = (int) ($summary['channels']['onsite_apm']['count'] ?? 0);
+            }
 
-            if ($kdPoli) {
+            if ($kdPoli && !self::isFutureMonth($monthStr)) {
                 $polyData = self::client()->getPolyclinic($monthStr);
                 $selected = collect($polyData)->firstWhere('polyclinic.bpjs_code', $kdPoli);
                 if ($selected) {
@@ -258,6 +375,9 @@ class OnlineQueueComplianceRepository
 
         for ($m = 1; $m <= 12; $m++) {
             $monthStr = sprintf('%04d-%02d', $year, $m);
+            if (self::isFutureMonth($monthStr)) {
+                continue;
+            }
             $rows = self::client()->getPolyDoctor($monthStr);
 
             foreach ($rows as $r) {
@@ -390,18 +510,23 @@ class OnlineQueueComplianceRepository
     }
 
     /**
-     * Dapatkan tren harian dari API Terapi
+     * Dapatkan tren harian dari API Terapi (dibatasi s.d. hari ini bila bulan berjalan)
      */
     public static function getDailyTrend(int $year, int $month, ?string $kdPoli = null, float $threshold = 60.0): array
     {
         $monthStr = sprintf('%04d-%02d', $year, $month);
+        if (self::isFutureMonth($monthStr)) {
+            return [];
+        }
+
         $dailyData = self::client()->getDaily($monthStr);
         $dailyMap = collect($dailyData)->keyBy('date');
 
         $daysInMonth = Carbon::createFromDate($year, $month, 1)->daysInMonth;
+        $maxDay = self::isCurrentMonth($monthStr) ? min($daysInMonth, (int) now()->day) : $daysInMonth;
         $results = [];
 
-        for ($d = 1; $d <= $daysInMonth; $d++) {
+        for ($d = 1; $d <= $maxDay; $d++) {
             $dateStr = sprintf('%04d-%02d-%02d', $year, $month, $d);
             $row = $dailyMap->get($dateStr);
 
@@ -433,6 +558,9 @@ class OnlineQueueComplianceRepository
     public static function getPolyclinicDoctorBreakdown(int $year, ?int $month = null, ?string $kdPoli = null, float $threshold = 60.0): array
     {
         $monthStr = $month ? sprintf('%04d-%02d', $year, $month) : sprintf('%04d-%02d', $year, (int) date('m'));
+        if (self::isFutureMonth($monthStr)) {
+            return [];
+        }
         $rows = self::client()->getPolyDoctor($monthStr);
 
         // Ambil data bulan sebelumnya untuk komparasi Month-over-Month (MoM Growth %)
@@ -545,13 +673,20 @@ class OnlineQueueComplianceRepository
         int $offset = 0
     ): array {
         $monthStr = $month ? sprintf('%04d-%02d', $year, $month) : sprintf('%04d-%02d', $year, (int) date('m'));
+        if (self::isFutureMonth($monthStr)) {
+            return ['total' => 0, 'rows' => []];
+        }
+
         $page = (int) floor($offset / $limit) + 1;
-        
+        $today = now()->format('Y-m-d');
+        $isCurrent = self::isCurrentMonth($monthStr);
+
         $mismatchResponse = self::client()->getMismatches($monthStr, $page, $limit);
         $rawRows = $mismatchResponse['data'] ?? [];
         $meta = $mismatchResponse['meta'] ?? [];
 
         $filtered = collect($rawRows)
+            ->filter(fn($r) => !$isCurrent || (($r['date'] ?? '') <= $today))
             ->filter(fn($r) => !$kdPoli || ($r['polyclinic_bpjs_code'] ?? '') === $kdPoli)
             ->map(function ($r) {
                 $reasons = $r['reasons'] ?? [];
@@ -593,13 +728,26 @@ class OnlineQueueComplianceRepository
         int $offset = 0
     ): array {
         $monthStr = $month ? sprintf('%04d-%02d', $year, $month) : sprintf('%04d-%02d', $year, (int) date('m'));
+        if (self::isFutureMonth($monthStr)) {
+            return [
+                'total' => 0,
+                'last_page' => 1,
+                'rows' => [],
+                'summary_by_polyclinic' => [],
+                'summary_by_reason' => [],
+            ];
+        }
+
         $page = (int) floor($offset / max(1, $limit)) + 1;
+        $today = now()->format('Y-m-d');
+        $isCurrent = self::isCurrentMonth($monthStr);
 
         $res = self::client()->getRegistrationWithoutQueue($monthStr, $page, $limit);
         $rawRows = is_array($res['data'] ?? null) ? $res['data'] : [];
         $meta = is_array($res['meta'] ?? null) ? $res['meta'] : [];
 
         $rows = collect($rawRows)
+            ->filter(fn($r) => !$isCurrent || (($r['registration_date'] ?? '') <= $today))
             ->when(filled($reasonFilter), fn($c) => $c->filter(fn($r) => ($r['reason'] ?? '') === $reasonFilter))
             ->map(function ($r) {
                 return [

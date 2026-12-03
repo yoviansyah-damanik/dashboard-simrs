@@ -207,8 +207,13 @@
                 <strong>Basis Pelayanan Pasien BPJS Terintegrasi:</strong> Data bersumber langsung dari <strong>API Antrean Online Terapi</strong>. Menyajikan pemanfaatan Mobile JKN (Kode B), Onsite Loket (A), APM (D), cakupan antrean registrasi, dan validitas SEP rawat jalan.
             </span>
         </div>
-        @if (($summary['registration_coverage']['total_registrations'] ?? 0) > 0)
-            <div class="flex items-center gap-2 shrink-0 text-[11px] font-bold">
+        <div class="flex flex-wrap items-center gap-2 shrink-0 text-[11px] font-bold">
+            @if (!empty($summary['cutoff_date']))
+                <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                    Periode berjalan: s.d. {{ \Carbon\Carbon::parse($summary['cutoff_date'])->translatedFormat('d M Y') }}
+                </span>
+            @endif
+            @if (($summary['registration_coverage']['total_registrations'] ?? 0) > 0)
                 <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                     Cakupan Antrean: {{ $summary['registration_coverage']['with_queue_percent'] }}%
                 </span>
@@ -217,8 +222,8 @@
                         Rata-rata Proses: {{ $summary['processing_time']['total_avg'] }} mnt
                     </span>
                 @endif
-            </div>
-        @endif
+            @endif
+        </div>
     </div>
 
     {{-- NAVIGASI TAB MODUL --}}

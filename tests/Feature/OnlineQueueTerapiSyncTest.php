@@ -6,6 +6,7 @@ use App\Livewire\OnlineQueue\Tabs\RegistrationWithoutQueueTab;
 use App\Models\User;
 use App\Repository\OnlineQueueComplianceRepository;
 use App\Services\Bpjs\TerapiAntreanApiClient;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -30,6 +31,7 @@ class OnlineQueueTerapiSyncTest extends TestCase
     public function test_summary_maps_registration_coverage_and_processing_time(): void
     {
         Http::fake([
+            '*/api/v1/bpjs/antrean/report/daily*' => Http::response(['success' => true, 'data' => []], 200),
             '*/api/v1/bpjs/antrean/report?*' => Http::response([
                 'success' => true,
                 'data' => [
@@ -171,5 +173,74 @@ class OnlineQueueTerapiSyncTest extends TestCase
             ->assertSee('Di luar jadwal praktik dokter')
             ->call('setReason', 'no_schedule')
             ->assertSet('reasonFilter', 'no_schedule');
+    }
+
+    /**
+     * Memastikan pada bulan berjalan, data tanggal masa depan (setelah hari ini) TIDAK dihitung
+     * baik pada ringkasan KPI, tren harian, mismatches, maupun bulan masa depan.
+     */
+    public function test_current_month_caps_calculations_to_today_and_excludes_future_dates(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 3, 10, 0, 0));
+
+        try {
+            app(TerapiAntreanApiClient::class)->clearMonthCache('2026-12');
+
+            Http::fake([
+                '*/api/v1/bpjs/antrean/report/daily*' => Http::response([
+                    'success' => true,
+                    'data' => [
+                        ['date' => '2026-12-01', 'compliant' => 9, 'non_compliant' => 1, 'channels' => ['jkn' => 7, 'onsite_counter' => 2, 'onsite_apm' => 1, 'other' => 0]],
+                        ['date' => '2026-12-03', 'compliant' => 10, 'non_compliant' => 0, 'channels' => ['jkn' => 8, 'onsite_counter' => 1, 'onsite_apm' => 1, 'other' => 0]],
+                        // Tanggal masa depan (4 Des & 10 Des) harus diabaikan!
+                        ['date' => '2026-12-04', 'compliant' => 0, 'non_compliant' => 50, 'channels' => ['jkn' => 50, 'onsite_counter' => 0, 'onsite_apm' => 0, 'other' => 0]],
+                        ['date' => '2026-12-10', 'compliant' => 0, 'non_compliant' => 30, 'channels' => ['jkn' => 30, 'onsite_counter' => 0, 'onsite_apm' => 0, 'other' => 0]],
+                    ],
+                ], 200),
+                '*/api/v1/bpjs/antrean/report/mismatches*' => Http::response([
+                    'success' => true,
+                    'data' => [
+                        ['booking_code' => 'B001', 'date' => '2026-12-02', 'polyclinic_bpjs_code' => 'INT', 'reasons' => ['Belum SEP'], 'visit_purpose' => 'Kontrol', 'reference_no' => '-', 'sep_no' => '-', 'referral_no' => '-', 'skdp_no' => '-'],
+                        ['booking_code' => 'B999', 'date' => '2026-12-08', 'polyclinic_bpjs_code' => 'INT', 'reasons' => ['Booking masa depan'], 'visit_purpose' => 'Kontrol', 'reference_no' => '-', 'sep_no' => '-', 'referral_no' => '-', 'skdp_no' => '-'],
+                    ],
+                    'meta' => ['total' => 2],
+                ], 200),
+                '*/api/v1/bpjs/antrean/report?*' => Http::response([
+                    'success' => true,
+                    'data' => [
+                        'month' => '2026-12',
+                        'data_coverage' => ['dates_with_data' => 4, 'dates_in_month' => 31],
+                        'totals' => ['queues' => 100, 'compliant' => 19, 'non_compliant' => 81, 'with_sep' => 18, 'sep_validity_percent' => 18.0],
+                        'registration_coverage' => ['total_registrations' => 20, 'with_queue' => 20, 'without_queue' => 0, 'with_queue_percent' => 100.0, 'without_queue_percent' => 0.0],
+                        'channels' => ['jkn' => ['count' => 95], 'onsite_counter' => ['count' => 3], 'onsite_apm' => ['count' => 2], 'other' => ['count' => 0]],
+                    ],
+                ], 200),
+            ]);
+
+            // 1. Summary bulan berjalan hanya menghitung 1 Des + 3 Des = 20 antrean (bukan 100!)
+            $summary = OnlineQueueComplianceRepository::getSummary(2026, 12);
+            $this->assertEquals('2026-12-03', $summary['cutoff_date']);
+            $this->assertEquals(20, $summary['total_ralan']);
+            $this->assertEquals(15, $summary['total_jkn']);
+            $this->assertEquals(19, $summary['compliant']);
+            $this->assertEquals(1, $summary['non_compliant']);
+
+            // 2. Tren harian bulan berjalan hanya 3 hari (1, 2, 3 Desember), tidak sampai 31 Desember
+            $daily = OnlineQueueComplianceRepository::getDailyTrend(2026, 12);
+            $this->assertCount(3, $daily);
+            $this->assertEquals('2026-12-03', $daily[2]['date']);
+
+            // 3. Mismatches memfilter keluar booking masa depan (2026-12-08)
+            $mismatches = OnlineQueueComplianceRepository::getJknConformityDetails(2026, 12);
+            $this->assertCount(1, $mismatches['rows']);
+            $this->assertEquals('B001', $mismatches['rows'][0]['no_rawat']);
+
+            // 4. Bulan masa depan (Januari 2027) harus 0 & kosong
+            $futureSummary = OnlineQueueComplianceRepository::getSummary(2027, 1);
+            $this->assertEquals(0, $futureSummary['total_ralan']);
+            $this->assertEmpty(OnlineQueueComplianceRepository::getDailyTrend(2027, 1));
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

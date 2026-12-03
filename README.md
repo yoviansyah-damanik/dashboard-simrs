@@ -1,6 +1,6 @@
 # Dashboard SIMRS
 
-[![Latest Release](https://img.shields.io/badge/version-v2.15.0-10b981?style=for-the-badge&logo=git&logoColor=white)](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.15.0)
+[![Latest Release](https://img.shields.io/badge/version-v2.15.1-10b981?style=for-the-badge&logo=git&logoColor=white)](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.15.1)
 [![GitHub Release](https://img.shields.io/github/v/release/yoviansyah-damanik/dashboard-simrs?style=for-the-badge&color=2563eb)](https://github.com/yoviansyah-damanik/dashboard-simrs/releases)
 [![Laravel Version](https://img.shields.io/badge/Laravel-11.x-f43f5e?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
 [![Livewire Version](https://img.shields.io/badge/Livewire-3.x-fb7185?style=for-the-badge&logo=livewire&logoColor=white)](https://livewire.laravel.com)
@@ -81,6 +81,7 @@ Dashboard SIMRS menerapkan prinsip **[Semantic Versioning 2.0.0](https://semver.
 
 | Versi | Tanggal | Tipe Rilis | Sorotan Pembaruan | Rilis GitHub |
 |:---:|:---:|:---:|---|:---:|
+| **`v2.15.1`** | 2026-12-03 | `Patch Release` | Pembatasan Perhitungan Kepatuhan Antrean Online Bulan Berjalan Hingga Hari Ini (Tanpa Tanggal Masa Depan) | [Release v2.15.1](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.15.1) |
 | **`v2.15.0`** | 2026-12-03 | `Minor Release` | Pembaruan Modul Kepatuhan Antrean Online: Tab Registrasi Tanpa Antrean, Rincian Kepesertaan JKN/Non-JKN, & Baris Akumulasi | [Release v2.15.0](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.15.0) |
 | **`v2.14.0`** | 2026-12-01 | `Minor Release` | Dukungan Struktur Peran Berjenjang 3 Level & Sinkronisasi Katalog Peran SSO | [Release v2.14.0](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.14.0) |
 | **`v2.13.0`** | 2026-12-01 | `Minor Release` | Integrasi Masuk Melalui Single Sign-On (SSO) Rumah Sakit | [Release v2.13.0](https://github.com/yoviansyah-damanik/dashboard-simrs/releases/tag/v2.13.0) |

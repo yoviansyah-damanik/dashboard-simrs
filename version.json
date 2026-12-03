@@ -1,5 +1,16 @@
 [
     {
+        "version": "2.15.1",
+        "date": "2026-12-03",
+        "title": "Patch Release: Pembatasan Perhitungan Antrean Online Bulan Berjalan Hingga Tanggal Hari Ini",
+        "badge": "Patch Release",
+        "type": "patch",
+        "changeLog": [
+            "Pembatasan perhitungan kepatuhan, tren harian, rekap bulanan, dan daftar audit pada modul Kepatuhan Antrean Online untuk bulan berjalan agar hanya menghitung hingga tanggal hari ini (tidak menghitung booking tanggal masa depan).",
+            "Penambahan penanda periode berjalan pada halaman Kepatuhan Antrean Online agar batas tanggal perhitungan terlihat jelas."
+        ]
+    },
+    {
         "version": "2.15.0",
         "date": "2026-12-03",
         "title": "Minor Release: Pembaruan Modul Kepatuhan Antrean Online (Registrasi Tanpa Antrean & Rincian Kepesertaan)",

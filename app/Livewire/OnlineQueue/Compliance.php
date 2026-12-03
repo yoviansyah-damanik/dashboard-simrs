@@ -37,7 +37,7 @@ class Compliance extends Component
 
     public function updatedThreshold(): void
     {
-        $this->threshold = max(1.0, min(100.0, (float) $this->threshold));
+        $this->threshold = max(0.0, min(100.0, (float) $this->threshold));
     }
 
     public function updatedSelectedMonth(): void

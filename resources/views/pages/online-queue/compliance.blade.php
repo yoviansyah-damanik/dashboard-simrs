@@ -77,26 +77,36 @@
 
             {{-- Target Threshold Dinamis (Slider + Input) --}}
             <div class="lg:col-span-4 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent p-3 rounded-xl border border-emerald-500/20">
-                <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center justify-between mb-1.5">
                     <label class="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                         <span class="icon-[solar--target-bold] size-4 text-emerald-600 dark:text-emerald-400"></span>
                         <span>Threshold Target JKN</span>
                     </label>
                     <div class="flex items-center gap-1">
-                        <input type="number" wire:model.live.debounce.300ms="threshold" min="10" max="100" step="1"
+                        <input type="number" wire:model.live.debounce.300ms="threshold" min="0" max="100" step="1"
                             class="w-14 text-center rounded-lg border border-emerald-500/40 bg-white px-1.5 py-0.5 text-xs font-black text-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:bg-slate-800 dark:text-emerald-300">
                         <span class="text-xs font-black text-emerald-700 dark:text-emerald-400">%</span>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <input type="range" wire:model.live.debounce.150ms="threshold" min="20" max="90" step="1"
+                <div class="px-1">
+                    <input type="range" wire:model.live.debounce.150ms="threshold" min="0" max="100" step="1"
                         class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600 dark:bg-slate-700">
-                </div>
-                <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-semibold">
-                    <span class="cursor-pointer hover:text-emerald-600" wire:click="$set('threshold', 50)">50%</span>
-                    <span class="cursor-pointer hover:text-emerald-600 font-bold text-emerald-700 dark:text-emerald-400" wire:click="$set('threshold', 60)">60% (Standar)</span>
-                    <span class="cursor-pointer hover:text-emerald-600" wire:click="$set('threshold', 70)">70%</span>
-                    <span class="cursor-pointer hover:text-emerald-600" wire:click="$set('threshold', 80)">80%</span>
+                    {{-- Skala sejajar presisi dengan rentang slider 0% - 100% --}}
+                    <div class="relative h-4 mt-1 text-[10px] text-slate-400 font-semibold select-none">
+                        <button type="button" wire:click="$set('threshold', 0)"
+                            class="absolute left-0 hover:text-emerald-600 transition cursor-pointer {{ (int) $threshold === 0 ? 'font-black text-emerald-600 dark:text-emerald-400' : '' }}">0%</button>
+                        <button type="button" wire:click="$set('threshold', 20)" style="left: 20%;"
+                            class="absolute -translate-x-1/2 hover:text-emerald-600 transition cursor-pointer {{ (int) $threshold === 20 ? 'font-black text-emerald-600 dark:text-emerald-400' : '' }}">20%</button>
+                        <button type="button" wire:click="$set('threshold', 40)" style="left: 40%;"
+                            class="absolute -translate-x-1/2 hover:text-emerald-600 transition cursor-pointer {{ (int) $threshold === 40 ? 'font-black text-emerald-600 dark:text-emerald-400' : '' }}">40%</button>
+                        <button type="button" wire:click="$set('threshold', 60)" style="left: 60%;"
+                            title="Target Standar BPJS (60%)"
+                            class="absolute -translate-x-1/2 hover:text-emerald-600 transition cursor-pointer {{ (int) $threshold === 60 ? 'font-black text-emerald-600 dark:text-emerald-400' : 'font-bold text-emerald-700/80 dark:text-emerald-400/80' }}">60%</button>
+                        <button type="button" wire:click="$set('threshold', 80)" style="left: 80%;"
+                            class="absolute -translate-x-1/2 hover:text-emerald-600 transition cursor-pointer {{ (int) $threshold === 80 ? 'font-black text-emerald-600 dark:text-emerald-400' : '' }}">80%</button>
+                        <button type="button" wire:click="$set('threshold', 100)"
+                            class="absolute right-0 hover:text-emerald-600 transition cursor-pointer {{ (int) $threshold === 100 ? 'font-black text-emerald-600 dark:text-emerald-400' : '' }}">100%</button>
+                    </div>
                 </div>
             </div>
         </div>
